@@ -160,4 +160,4 @@ python yerb_suite.py
 
 ## License
 
-Copyright (c) 2025–2026 Yakup Erbilir. All rights reserved.
+
