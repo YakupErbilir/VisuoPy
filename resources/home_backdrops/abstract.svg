@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.23"/>
+      <stop offset="50%" stop-color="#5f70f6" stop-opacity="0.17"/>
+      <stop offset="100%" stop-color="#418de3" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#241a41" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#162341" stop-opacity="0.98"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="0.85" cy="0.22" r="0.18">
+      <stop offset="0%" stop-color="#cebafb" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#cebafb" stop-opacity="0.00"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="260" fill="url(#sky)"/>
+  <circle cx="1010" cy="62" r="34" fill="url(#moonGlow)"/>
+  <circle cx="1010" cy="62" r="18" fill="#cebafb" fill-opacity="0.78"/>
+  <g stroke="url(#g1)" stroke-width="1.2" fill="none" opacity="0.92">
+    <path d="M0 126 H1200"/>
+    <path d="M0 156 H1200"/>
+    <path d="M0 186 H1200"/>
+  </g>
+  <g fill="#06060b" opacity="0.70">
+    <rect x="50" y="103" width="71" height="85" rx="4"/>
+    <rect x="145" y="111" width="83" height="77" rx="4"/>
+    <rect x="252" y="115" width="71" height="73" rx="4"/>
+    <rect x="347" y="77" width="83" height="111" rx="4"/>
+    <rect x="454" y="98" width="71" height="90" rx="4"/>
+    <rect x="549" y="108" width="65" height="80" rx="4"/>
+    <rect x="638" y="73" width="80" height="115" rx="4"/>
+    <rect x="742" y="56" width="70" height="132" rx="4"/>
+    <rect x="836" y="55" width="71" height="133" rx="4"/>
+    <rect x="931" y="87" width="83" height="101" rx="4"/>
+  </g>
+  <g fill="url(#g1)" opacity="0.52">
+    <rect x="80" y="70" width="30" height="8" rx="2"/>
+    <rect x="200" y="100" width="38" height="8" rx="2"/>
+    <rect x="320" y="130" width="46" height="8" rx="2"/>
+    <rect x="440" y="70" width="54" height="8" rx="2"/>
+    <rect x="560" y="100" width="30" height="8" rx="2"/>
+    <rect x="680" y="130" width="38" height="8" rx="2"/>
+    <rect x="800" y="70" width="46" height="8" rx="2"/>
+    <rect x="920" y="100" width="54" height="8" rx="2"/>
+    <rect x="1040" y="130" width="30" height="8" rx="2"/>
+  </g>
+  <g stroke="#37c4dc" stroke-opacity="0.34" stroke-width="1.0">
+    <line x1="70" y1="92" x2="92" y2="154"/>
+    <line x1="190" y1="92" x2="212" y2="154"/>
+    <line x1="310" y1="92" x2="332" y2="154"/>
+    <line x1="430" y1="92" x2="452" y2="154"/>
+    <line x1="550" y1="92" x2="572" y2="154"/>
+    <line x1="670" y1="92" x2="692" y2="154"/>
+    <line x1="790" y1="92" x2="812" y2="154"/>
+    <line x1="910" y1="92" x2="932" y2="154"/>
+    <line x1="1030" y1="92" x2="1052" y2="154"/>
+  </g>
+  <g fill="#6f69f6" fill-opacity="0.42">
+    <ellipse cx="146" cy="42" rx="6" ry="3.2" transform="rotate(-24 146 42)"/>
+    <ellipse cx="168" cy="54" rx="6" ry="3.2" transform="rotate(-24 168 54)"/>
+    <ellipse cx="193" cy="39" rx="6" ry="3.2" transform="rotate(-24 193 39)"/>
+    <ellipse cx="216" cy="58" rx="6" ry="3.2" transform="rotate(-24 216 58)"/>
+    <ellipse cx="239" cy="43" rx="6" ry="3.2" transform="rotate(-24 239 43)"/>
+    <ellipse cx="920" cy="28" rx="6" ry="3.2" transform="rotate(-24 920 28)"/>
+    <ellipse cx="944" cy="46" rx="6" ry="3.2" transform="rotate(-24 944 46)"/>
+    <ellipse cx="969" cy="32" rx="6" ry="3.2" transform="rotate(-24 969 32)"/>
+    <ellipse cx="994" cy="48" rx="6" ry="3.2" transform="rotate(-24 994 48)"/>
+    <ellipse cx="1018" cy="34" rx="6" ry="3.2" transform="rotate(-24 1018 34)"/>
+  </g>
+</svg>

@@ -1,0 +1,196 @@
+"""Shared BasicSR checkpoint loading for IQE providers (Restormer, SwinIR)."""
+
+from __future__ import annotations
+
+import logging
+import re
+from pathlib import Path
+from typing import Any
+
+_logger = logging.getLogger(__name__)
+
+from utils.torchvision_basicsr_shim import register_torchvision_basicsr_shim
+
+from domain.use_cases.vision_semantic.device_util import pick_torch_device
+
+_shim_registered = False
+
+def ensure_basicsr_torchvision_shim() -> None:
+    """Register BasicSR↔torchvision compatibility before any ``basicsr`` import (pulls torch/sympy)."""
+    global _shim_registered
+    if _shim_registered:
+        return
+    register_torchvision_basicsr_shim()
+    _shim_registered = True
+
+def import_restormer_class():
+    ensure_basicsr_torchvision_shim()
+    try:
+        from basicsr.archs.restormer_arch import Restormer as _R
+
+        return _R
+    except Exception as e:
+        _logger.debug("Restormer import path 1 failed: %s", e)
+    try:
+        from basicsr.models.archs.restormer_arch import Restormer as _R
+
+        return _R
+    except Exception as e:
+        _logger.debug("Restormer import path 2 failed: %s", e)
+        return None
+
+def import_swinir_class():
+    ensure_basicsr_torchvision_shim()
+    try:
+        from basicsr.archs.swinir_arch import SwinIR as _S
+
+        return _S
+    except Exception as e:
+        _logger.debug("SwinIR import path 1 failed: %s", e)
+    try:
+        from basicsr.models.archs.swinir_arch import SwinIR as _S
+
+        return _S
+    except Exception as e:
+        _logger.debug("SwinIR import path 2 failed: %s", e)
+        return None
+
+def dual_pixel_task_from_filename(name: str) -> bool:
+    return "dual_pixel" in name.lower()
+
+def load_restormer_bundle_from_path(ckpt: Path) -> tuple[Any, Any, str] | None:
+    """
+    Build Restormer + load ``.pth`` / ``.pt`` state dict (params_ema / state_dict / flat keys).
+    ``dual_pixel_task`` is inferred from the file name (``dual_pixel`` substring).
+    """
+    Restormer = import_restormer_class()
+    if Restormer is None:
+        return None
+    try:
+        import torch
+    except Exception:
+        return None
+    dp = dual_pixel_task_from_filename(ckpt.name)
+    try:
+        model = Restormer(
+            inp_channels=3,
+            out_channels=3,
+            dim=48,
+            num_blocks=[4, 6, 6, 8],
+            num_refinement_blocks=4,
+            heads=[1, 2, 4, 8],
+            ffn_expansion_factor=2.66,
+            bias=False,
+            LayerNorm_type="WithBias",
+            dual_pixel_task=dp,
+        )
+        device = pick_torch_device(None)
+        state = torch.load(str(ckpt), map_location=device)
+        if isinstance(state, dict):
+            if "params_ema" in state and isinstance(state["params_ema"], dict):
+                state = state["params_ema"]
+            elif "state_dict" in state and isinstance(state["state_dict"], dict):
+                state = state["state_dict"]
+        if isinstance(state, dict):
+            cleaned: dict[str, Any] = {}
+            for k, v in state.items():
+                nk = str(k)
+                if nk.startswith("module."):
+                    nk = nk[7:]
+                cleaned[nk] = v
+            model.load_state_dict(cleaned, strict=False)
+        model.to(device)
+        model.eval()
+        return (torch, model, device)
+    except Exception:
+        return None
+
+def swinir_kwargs_from_filename(filename: str) -> dict[str, Any] | None:
+    """
+    Map official SwinIR weight names (see ``deepinv/swinir``) to BasicSR ``SwinIR`` kwargs.
+    Returns None for SR upscale checkpoints (wrong I/O shape for same-size denoise/CAR path).
+    """
+    lower = filename.lower()
+    if any(
+        tok in lower
+        for tok in (
+            "001_classical",
+            "002_lightweight",
+            "003_realsr",
+        )
+    ):
+        return None
+    if "004_graydn" in lower:
+        return None
+    m = re.search(r"_s(\d+)w(\d+)_", lower)
+    if not m:
+        return None
+    tile_s = int(m.group(1))
+    win = int(m.group(2))
+    if "005_colordn" in lower or "colordn" in lower:
+        return {
+            "img_size": tile_s,
+            "patch_size": 1,
+            "in_chans": 3,
+            "embed_dim": 60,
+            "depths": (6, 6, 6, 6, 6, 6),
+            "num_heads": (6, 6, 6, 6, 6, 6),
+            "window_size": win,
+            "mlp_ratio": 2.0,
+            "upscale": 1,
+            "img_range": 1.0,
+            "upsampler": "",
+            "resi_connection": "1conv",
+        }
+    if "006_colorcar" in lower or ("006_car" in lower and "color" in lower):
+        return {
+            "img_size": tile_s,
+            "patch_size": 1,
+            "in_chans": 3,
+            "embed_dim": 60,
+            "depths": (6, 6, 6, 6, 6, 6),
+            "num_heads": (6, 6, 6, 6, 6, 6),
+            "window_size": win,
+            "mlp_ratio": 2.0,
+            "upscale": 1,
+            "img_range": 1.0,
+            "upsampler": "",
+            "resi_connection": "1conv",
+        }
+    return None
+
+def load_swinir_bundle_from_path(ckpt: Path) -> tuple[Any, Any, str, int] | None:
+    """Returns ``(torch, model, device, window_size)`` for padding."""
+    kwargs = swinir_kwargs_from_filename(ckpt.name)
+    if kwargs is None:
+        return None
+    SwinIR = import_swinir_class()
+    if SwinIR is None:
+        return None
+    try:
+        import torch
+    except Exception:
+        return None
+    win = int(kwargs.get("window_size", 8))
+    try:
+        model = SwinIR(**kwargs)
+        device = pick_torch_device(None)
+        state = torch.load(str(ckpt), map_location=device)
+        if isinstance(state, dict):
+            if "params_ema" in state and isinstance(state["params_ema"], dict):
+                state = state["params_ema"]
+            elif "state_dict" in state and isinstance(state["state_dict"], dict):
+                state = state["state_dict"]
+        if isinstance(state, dict):
+            cleaned: dict[str, Any] = {}
+            for k, v in state.items():
+                nk = str(k)
+                if nk.startswith("module."):
+                    nk = nk[7:]
+                cleaned[nk] = v
+            model.load_state_dict(cleaned, strict=False)
+        model.to(device)
+        model.eval()
+        return (torch, model, device, win)
+    except Exception:
+        return None

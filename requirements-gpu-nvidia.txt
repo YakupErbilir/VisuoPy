@@ -1,0 +1,12 @@
+# NVIDIA GPU (CUDA): Torch CUDA wheel kurulduktan sonra bu dosyayı kullanın.
+# Torch burada yok — önce resmi CUDA wheel (ör. cu124):
+#   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+# Sonra:
+#   pip install -r requirements-gpu-nvidia.txt
+#
+# PyPI'deki düz "torch" çoğu zaman CPU build getirir; GPU için mutlaka yukarıdaki index kullanın.
+# onnxruntime: onnxruntime-gpu (CUDA) — düz onnxruntime ile birlikte kurmayın.
+
+-r requirements-base.txt
+
+onnxruntime-gpu>=1.17.0

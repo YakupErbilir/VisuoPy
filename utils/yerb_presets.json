@@ -1,0 +1,28 @@
+{
+  "profiles": {
+    "varsayilan": {
+      "name": "Varsayılan",
+      "description": "Varsayılan profil",
+      "color": "#6366F1",
+      "presets": {
+        "HashFinder": {},
+        "Analyzer": {},
+        "Renamer": {},
+        "Resizer": {},
+        "StimulusEditor": {}
+      },
+      "saved_scenarios": [],
+      "notes": []
+    }
+  },
+  "active_profile": "varsayilan",
+  "settings": {
+    "startup_panel": "home",
+    "theme": "dark",
+    "language": "tr",
+    "step_delay": 0.5,
+    "stop_on_error": false,
+    "log_level": "info",
+    "excel_sheet_name": "Image Properties"
+  }
+}
