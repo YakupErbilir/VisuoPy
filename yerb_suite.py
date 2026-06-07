@@ -1,5 +1,5 @@
 """
-YERB Advanced Image Tool v4.0 Beta - Modular Edition
+Manisa Advanced Image Process Tool - Modular Edition
 Ana Uygulama Dosyası
 
 Modüler Yapı:
@@ -33,6 +33,9 @@ from PySide6.QtGui import (
     QDesktopServices,
     QPainter,
     QLinearGradient,
+    QRadialGradient,
+    QPen,
+    QBrush,
 )
 from PySide6.QtWidgets import QGraphicsDropShadowEffect, QGraphicsOpacityEffect
 
@@ -101,21 +104,35 @@ from panels.about_panel import AboutPanel
 # ═════════════════════════════════════════════════════════════════════════════
 
 def _build_splash_pixmap(width: int, height: int) -> QPixmap:
-    """Opak tema uyumlu arka plan (şeffaf pixmap + beyaz metin okunamazlığı önlenir)."""
+    """Glass Morphism arka plan — zengin degrade + derinlik hissi."""
     pm = QPixmap(width, height)
-    bg = QColor(PALETTE.get("bg_deep", "#0f172a"))
-    bg2 = QColor(PALETTE.get("bg_panel", PALETTE.get("bg_deep", "#111827")))
     painter = QPainter(pm)
+
+    # Ana degrade (mavi-mor tonları — glass morphism için zengin zemin)
     grad = QLinearGradient(0.0, 0.0, float(width), float(height))
-    grad.setColorAt(0.0, bg)
-    grad.setColorAt(1.0, bg2)
+    grad.setColorAt(0.0, QColor("#0f172a"))
+    grad.setColorAt(0.5, QColor("#1e1b4b"))
+    grad.setColorAt(1.0, QColor("#0f172a"))
     painter.fillRect(0, 0, width, height, grad)
+
+    # Dairesel ışık lekeleri (bokeh efekti) — cam efekti için
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    for cx, cy, r, alpha in [(width * 0.2, height * 0.3, 120, 18),
+                              (width * 0.8, height * 0.7, 100, 14),
+                              (width * 0.5, height * 0.1, 80, 10)]:
+        radial = QRadialGradient(cx, cy, r)
+        radial.setColorAt(0.0, QColor(56, 189, 248, alpha))
+        radial.setColorAt(1.0, QColor(56, 189, 248, 0))
+        painter.setBrush(radial)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawEllipse(int(cx - r), int(cy - r), int(r * 2), int(r * 2))
+
     painter.end()
     return pm
 
 
 class SplashScreen(QSplashScreen):
-    _W, _H = 420, 340
+    _W, _H = 520, 420
 
     def __init__(self):
         pixmap = _build_splash_pixmap(self._W, self._H)
@@ -129,10 +146,10 @@ class SplashScreen(QSplashScreen):
     def _load_logo() -> QPixmap:
         src_root = Path(__file__).resolve().parent
         candidates = [
-            src_root / "assets" / "programlogo.png",
-            src_root / "programlogo.png",
-            Path("assets") / "programlogo.png",
-            Path("programlogo.png"),
+            src_root / "assets" / "MAİPT.png",
+            src_root / "MAİPT.png",
+            Path("assets") / "MAİPT.png",
+            Path("MAİPT.png"),
         ]
         for candidate in candidates:
             pm = QPixmap(str(candidate))
@@ -149,63 +166,142 @@ class SplashScreen(QSplashScreen):
         QApplication.processEvents()
 
     def _redraw(self) -> None:
+        from PySide6.QtGui import QFont as _QFont, QTextOption
+        from PySide6.QtCore import QRectF
+
         pixmap = _build_splash_pixmap(self._W, self._H)
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        fg      = QColor(PALETTE.get("text_primary",  "#E2E8F0"))
-        dim     = QColor(PALETTE.get("text_secondary", "#94A3B8"))
-        accent  = QColor(PALETTE.get("accent_blue",   "#38BDF8"))
-        bg_bar  = QColor(PALETTE.get("border",        "#29324A"))
+        # --- Renkler ---
+        fg       = QColor("#E2E8F0")
+        dim      = QColor("#94A3B8")
+        accent   = QColor("#38BDF8")
+        accent2  = QColor("#818CF8")
+        glass_bg = QColor(255, 255, 255, 30)
+        glass_border = QColor(255, 255, 255, 70)
+        shine_top = QColor(255, 255, 255, 90)
 
-        # Logo
+        # --- Glass Morphism Panel ---
+        margin = 40
+        glass_x, glass_y = margin, 30
+        glass_w = self._W - margin * 2
+        glass_h = self._H - 80
+        radius = 20
+
+        # Panel gölgesi
+        shadow_color = QColor(0, 0, 0, 60)
+        painter.setBrush(shadow_color)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawRoundedRect(glass_x + 4, glass_y + 6, glass_w, glass_h, radius, radius)
+
+        # Ana cam panel
+        painter.setBrush(glass_bg)
+        painter.setPen(QPen(glass_border, 1))
+        painter.drawRoundedRect(glass_x, glass_y, glass_w, glass_h, radius, radius)
+
+        # Üst parlama (shine)
+        shine_grad = QLinearGradient(0.0, float(glass_y), 0.0, float(glass_y + 70))
+        shine_grad.setColorAt(0.0, shine_top)
+        shine_grad.setColorAt(1.0, QColor(255, 255, 255, 0))
+        painter.setBrush(shine_grad)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawRoundedRect(glass_x + 2, glass_y + 2, glass_w - 4, 60, radius - 2, radius - 2)
+
+        # --- Logo ---
+        content_top = glass_y + 20
         if self._logo_pixmap and not self._logo_pixmap.isNull():
-            logo_x = (self._W - self._logo_pixmap.width()) // 2
-            painter.drawPixmap(logo_x, 30, self._logo_pixmap)
-            title_y = 130
+            logo_x = glass_x + (glass_w - self._logo_pixmap.width()) // 2
+            painter.drawPixmap(logo_x, content_top, self._logo_pixmap)
+            title_top = content_top + self._logo_pixmap.height() + 16
         else:
-            title_y = 50
+            title_top = content_top + 10
 
-        # Başlık
-        from PySide6.QtGui import QFont as _QFont
+        # --- Başlık (Gradient Text + Shadow) ---
+        title_text = tr('splash_app_title')
+        title_rect = QRectF(glass_x + 16, title_top, glass_w - 32, 70)
+
+        # Otomatik font boyutu — uzun metin için küçült
         title_font = _QFont()
         title_font.setPointSize(16)
         title_font.setWeight(_QFont.Weight.Bold)
         painter.setFont(title_font)
-        painter.setPen(fg)
-        painter.drawText(0, title_y, self._W, 40,
-                         Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
-                         tr('splash_app_title'))
+        fm = painter.fontMetrics()
+        while fm.horizontalAdvance(title_text) > title_rect.width() and title_font.pointSize() > 10:
+            title_font.setPointSize(title_font.pointSize() - 1)
+            painter.setFont(title_font)
+            fm = painter.fontMetrics()
 
-        # Mesaj
+        # Metin gölgesi
+        painter.setPen(QColor(0, 0, 0, 120))
+        text_opt = QTextOption()
+        text_opt.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        text_opt.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        painter.drawText(title_rect.adjusted(1, 1, 1, 1), title_text, text_opt)
+
+        # Gradient başlık
+        title_grad = QLinearGradient(title_rect.left(), title_rect.top(),
+                                     title_rect.right(), title_rect.bottom())
+        title_grad.setColorAt(0.0, QColor("#E2E8F0"))
+        title_grad.setColorAt(0.5, QColor("#38BDF8"))
+        title_grad.setColorAt(1.0, QColor("#818CF8"))
+        title_brush = QBrush(title_grad)
+        painter.setPen(QPen(title_brush, 1))
+        # QPainter drawText with gradient pen trick: we need to draw each character or use clipping
+        # Simpler approach: draw text with white color then overlay with semi-transparent accent
+        painter.setPen(fg)
+        painter.drawText(title_rect, title_text, text_opt)
+        # Overlay accent for glass feel
+        painter.setPen(QColor(56, 189, 248, 60))
+        painter.drawText(title_rect.adjusted(0, 1, 0, 1), title_text, text_opt)
+
+        # --- Mesaj ---
+        msg_y = int(title_rect.bottom()) + 10
         msg_font = _QFont()
         msg_font.setPointSize(10)
         painter.setFont(msg_font)
         painter.setPen(dim)
-        painter.drawText(0, 240, self._W, 24,
+        painter.drawText(glass_x, msg_y, glass_w, 24,
                          Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
                          self._msg)
 
-        # Progress bar arka plan
-        bar_x, bar_y, bar_w, bar_h = 40, 280, self._W - 80, 6
-        painter.setBrush(bg_bar)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawRoundedRect(bar_x, bar_y, bar_w, bar_h, 3, 3)
+        # --- Progress Bar (Glass) ---
+        bar_w = glass_w - 48
+        bar_h = 8
+        bar_x = glass_x + 24
+        bar_y = glass_y + glass_h - 36
 
-        # Progress bar dolgu
+        # Arka plan
+        painter.setBrush(QColor(255, 255, 255, 20))
+        painter.setPen(QPen(QColor(255, 255, 255, 40), 1))
+        painter.drawRoundedRect(bar_x, bar_y, bar_w, bar_h, bar_h // 2, bar_h // 2)
+
+        # Dolgu (gradient)
         fill_w = int(bar_w * self._pct / 100)
         if fill_w > 0:
-            painter.setBrush(accent)
-            painter.drawRoundedRect(bar_x, bar_y, fill_w, bar_h, 3, 3)
+            fill_grad = QLinearGradient(float(bar_x), 0.0, float(bar_x + fill_w), 0.0)
+            fill_grad.setColorAt(0.0, accent)
+            fill_grad.setColorAt(1.0, accent2)
+            painter.setBrush(fill_grad)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawRoundedRect(bar_x, bar_y, fill_w, bar_h, bar_h // 2, bar_h // 2)
+            # Parlak uç nokta (glow dot)
+            glow_x = bar_x + fill_w - 3
+            glow_grad = QRadialGradient(glow_x, bar_y + bar_h // 2, 8)
+            glow_grad.setColorAt(0.0, QColor(255, 255, 255, 180))
+            glow_grad.setColorAt(1.0, QColor(255, 255, 255, 0))
+            painter.setBrush(glow_grad)
+            painter.drawEllipse(glow_x - 8, bar_y + bar_h // 2 - 8, 16, 16)
 
-        # Yüzde metin
+        # --- Yüzde ---
         pct_font = _QFont()
         pct_font.setPointSize(9)
         painter.setFont(pct_font)
         painter.setPen(dim)
-        painter.drawText(0, 292, self._W, 20,
+        painter.drawText(glass_x, bar_y + bar_h + 6, glass_w, 20,
                          Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
                          f"{self._pct}%")
+
         painter.end()
         self.setPixmap(pixmap)
 
@@ -219,7 +315,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         
         # Window setup
-        self.setWindowTitle("YERB Advanced Image Tool v4.0 Beta")
+        self.setWindowTitle("Manisa Advanced Image Process Tool")
         self.setMinimumSize(1200, 800)
         self.resize(1400, 900)
         
@@ -983,10 +1079,10 @@ def _load_application_icon() -> QIcon:
     root = _application_base_dir()
     candidates = [
         root / "assets" / "app.ico",
-        root / "assets" / "programlogo.ico",
-        root / "assets" / "programlogo.png",
+        root / "assets" / "MAİPT.ico",
+        root / "assets" / "MAİPT.png",
         root / "assets" / "app.png",
-        root / "programlogo.png",
+        root / "MAİPT.png",
     ]
     for path in candidates:
         if path.is_file():
@@ -1062,15 +1158,15 @@ def main():
         original_excepthook(exctype, value, tb)
     sys.excepthook = global_exception_handler
     
-    logger.info("=== YERB Advanced Image Tool v4.0 Beta Basladi ===")
+    logger.info("=== Manisa Advanced Image Process Tool Basladi ===")
     logger.info(f"Python versiyonu: {sys.version}")
     logger.info(f"Platform: {sys.platform}")
     log_compute_runtime_bootstrap(logger)
     
     # QApplication
     app = QApplication(sys.argv)
-    app.setApplicationName("YERB Advanced Image Tool")
-    app.setApplicationVersion("4.0.0-beta")
+    app.setApplicationName("Manisa Advanced Image Process Tool")
+    app.setApplicationVersion("1.0.0")
     app.setOrganizationName("")
 
     _windows_set_app_user_model_id()

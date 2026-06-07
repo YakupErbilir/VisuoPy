@@ -1,5 +1,5 @@
 """
-YERB Suite - Çoklu Dil Desteği (TR/EN)
+Manisa Advanced Image Process Tool - Çoklu Dil Desteği (TR/EN)
 """
 
 import logging
@@ -14,8 +14,8 @@ _current_lang = "tr"
 # =====================================================================
 _TRANSLATIONS_TR = {
     # --- GENEL & UYGULAMA ---
-    "app_name": "YERB Advanced Image Tool",
-    "app_title": "YERB Suite 4.0 Beta",
+    "app_name": "Manisa Advanced Image Process Tool",
+    "app_title": "Manisa Advanced Image Process Tool",
     "welcome": "Hoş Geldiniz",
     "home": "Ana Sayfa",
     "home_stat_total": "TOPLAM İŞLENEN GÖRÜNTÜ",
@@ -25,7 +25,7 @@ _TRANSLATIONS_TR = {
     "home_stat_data": "VERİ KULLANIMI",
     "home_stat_ready": "Hazır",
     "home_export_metrics": "Excel'e Aktar",
-    "home_title": "YERB Advanced Image Suite",
+    "home_title": "Manisa Advanced Image Process Tool",
     "home_subtitle": "Görsel araştırmacılar için kapsamlı görüntü işleme paketi\nKopya Bulucu  |  Görsel Analiz  |  İsim Değiştirici  |  Boyutlandırıcı  |  Editör  |  AI Sınıflandırma  |  Görüntü Kalite İyileştirici  |  Görsel Morph",
     "home_tool_library_title": "Araç Kütüphanesi",
     "home_workflow_section_title": "Senaryo akışı",
@@ -148,18 +148,18 @@ _TRANSLATIONS_TR = {
     "editor_preview_empty_hint": "Canlı önizleme burada belirir. Tekli modda dosya seçip «Önizlemeyi Yenile» ile oluşturun.",
 
     # --- HAKKINDA PANELİ ---
-    "about_title": "YERB Advanced Image Tool",
+    "about_title": "Manisa Advanced Image Process Tool",
     "about_developer": "Geliştirici",
-    "about_description": "YERB, görüntü işleme ve analiz için geliştirilmiş kapsamlı bir araçtır. Toplu dosya işleme, yeniden boyutlandırma, yeniden adlandırma ve detaylı analiz özellikleri sunar.",
+    "about_description": "Manisa Advanced Image Process Tool, görüntü işleme ve analiz için geliştirilmiş kapsamlı bir araçtır. Toplu dosya işleme, yeniden boyutlandırma, yeniden adlandırma ve detaylı analiz özellikleri sunar.",
     "about_features": "Özellikler",
     "about_features_list": "• Toplu görüntü işleme\n• Yeniden boyutlandırma ve dönüştürme\n• Toplu yeniden adlandırma\n• Görüntü analizi ve raporlama\n• Profil yönetimi",
     "about_libraries": "Kullanılan Kütüphaneler",
     "about_libraries_list": "• PySide6 (Qt Arayüz)\n• OpenCV (Görüntü İşleme)\n• Pillow (PIL)\n• NumPy\n• Pandas\n• ONNX Runtime",
-    "about_version_copyright": "Sürüm 4.0 Beta | © 2025-2026 Yakup Erbilir. Tüm hakları saklıdır.",
+    "about_version_copyright": "© 2025-2026 Yakup Erbilir. Tüm hakları saklıdır.",
     "about_contact": "İletişim",
     "about_easter_ku": "",
     "about_purpose_title": "Amaç ve İçerik",
-    "about_purpose_desc": "YERB, görsel araştırmacılar için geliştirilmiş kapsamlı bir toplu görüntü işleme paketidir. Makine öğrenmesi destekli analiz, AI tabanlı görüntü iyileştirme ve senaryo otomasyonu sunar.",
+    "about_purpose_desc": "Manisa Advanced Image Process Tool, görsel araştırmacılar için geliştirilmiş kapsamlı bir toplu görüntü işleme paketidir. Makine öğrenmesi destekli analiz, AI tabanlı görüntü iyileştirme ve senaryo otomasyonu sunar.",
     "about_modules_list": "Modüller:\n• Kopya Bulucu — Görüntü benzerliği ve hash tabanlı çift tarama\n• Görsel Analiz — Klasik metrikler + model tabanlı skorlama\n• İsim Değiştirici — Kural / Excel eşlemesi ile toplu adlandırma\n• Boyutlandırıcı — Piksel / oran ile toplu yeniden boyutlandırma\n• Editör — Filtre zinciri (pipeline) ile toplu düzenleme\n• AI Sınıflandırma — SigLIP + kurallar klasör sınıflandırması\n• Görüntü Kalite İyileştirici — Seçilen model ile AI upscale/denoise\n• Görsel Morph — Yüz özellik tabanlı morfolojik dönüşüm",
     "about_tech_title": "Programlama Teknolojileri",
     "about_tech_list": "• Python 3.13 — Temel çalışma ortamı\n• PySide6 — Qt6 tabanlı masaüstü arayüz\n• ONNX Runtime — GPU hızlandırmalı model çıkarımı\n• PyTorch — Derin öğrenme ve model yönetimi\n• OpenCV + Pillow — Görüntü okuma/yazma ve filtreleme\n• HuggingFace Transformers — SigLIP ve vizyon modelleri\n• OpenCLIP — Kontrastif görme-dil modelleri\n• Pandas + OpenPyXL — Excel raporlama ve veri analizi\n• NumPy + SciPy — Sayısal işlemler ve istatistik",
@@ -224,7 +224,7 @@ _TRANSLATIONS_TR = {
     "log_toggle_show": "Merkezi Logu Göster",
     "log_toggle_hide": "Merkezi Logu Gizle",
     "log_open_folder": "Log Klasörünü Aç",
-    "splash_app_title": "YERB Advanced Image Tool v4.0 Beta",
+    "splash_app_title": "Manisa Advanced Image Process Tool",
     "splash_loading": "Yükleniyor...",
     "splash_loading_fonts": "Yazı tipleri yüklüyor...",
     "splash_loading_ui": "Arayüz hazırlanıyor...",
@@ -1861,8 +1861,8 @@ _TRANSLATIONS_TR = {
 # =====================================================================
 _TRANSLATIONS_EN = {
     # --- GENEL & UYGULAMA ---
-    "app_name": "YERB Advanced Image Tool",
-    "app_title": "YERB Suite 4.0 Beta",
+    "app_name": "Manisa Advanced Image Process Tool",
+    "app_title": "Manisa Advanced Image Process Tool",
     "welcome": "Welcome",
     "home": "Home",
     "home_stat_total": "TOTAL PROCESSED IMAGES",
@@ -1872,7 +1872,7 @@ _TRANSLATIONS_EN = {
     "home_stat_data": "DATA USAGE",
     "home_stat_ready": "Ready",
     "home_export_metrics": "Export to Excel",
-    "home_title": "YERB Advanced Image Suite",
+    "home_title": "Manisa Advanced Image Process Tool",
     "home_subtitle": "Comprehensive image processing package for visual researchers\nDuplicate Finder  |  Image Analyzer  |  Renamer  |  Resizer  |  Editor  |  AI Classification  |  Image Quality Enhancer  |  Visual Morph",
     "home_tool_library_title": "Tool library",
     "home_workflow_section_title": "Scenario flow",
@@ -1995,18 +1995,18 @@ _TRANSLATIONS_EN = {
     "editor_preview_empty_hint": "Live preview appears here. In single-file mode, pick a file and click Refresh Preview to generate it.",
 
     # --- HAKKINDA PANELİ ---
-    "about_title": "YERB Advanced Image Tool",
+    "about_title": "Manisa Advanced Image Process Tool",
     "about_developer": "Developer",
-    "about_description": "YERB is a comprehensive tool developed for image processing and analysis. It offers batch file processing, resizing, renaming, and detailed analysis features.",
+    "about_description": "Manisa Advanced Image Process Tool is a comprehensive tool developed for image processing and analysis. It offers batch file processing, resizing, renaming, and detailed analysis features.",
     "about_features": "Features",
     "about_features_list": "• Batch image processing\n• Resizing and conversion\n• Batch renaming\n• Image analysis and reporting\n• Profile management",
     "about_libraries": "Libraries Used",
     "about_libraries_list": "• PySide6 (Qt Interface)\n• OpenCV (Image Processing)\n• Pillow (PIL)\n• NumPy\n• Pandas\n• ONNX Runtime",
-    "about_version_copyright": "Version 4.0 Beta | © 2025-2026 Yakup Erbilir. All rights reserved.",
+    "about_version_copyright": "© 2025-2026 Yakup Erbilir. All rights reserved.",
     "about_contact": "Contact",
     "about_easter_ku": "",
     "about_purpose_title": "Purpose & Content",
-    "about_purpose_desc": "YERB is a comprehensive batch image processing suite for visual researchers. It offers ML-assisted analysis, AI-based image enhancement, and scenario automation.",
+    "about_purpose_desc": "Manisa Advanced Image Process Tool is a comprehensive batch image processing suite for visual researchers. It offers ML-assisted analysis, AI-based image enhancement, and scenario automation.",
     "about_modules_list": "Modules:\n• Duplicate Finder — Image similarity and hash-based duplicate scanning\n• Image Analysis — Classical metrics + model-based scoring\n• Renamer — Bulk rename via rules / Excel mapping\n• Resizer — Bulk resize by pixel / ratio with format conversion\n• Editor — Filter chain (pipeline) for batch editing\n• AI Classification — SigLIP + rules folder classification\n• Image Quality Enhancer — AI upscale/denoise via selected model\n• Visual Morph — Face feature-based morphological transformation",
     "about_tech_title": "Technology Stack",
     "about_tech_list": "• Python 3.13 — Core runtime\n• PySide6 — Qt6 desktop GUI framework\n• ONNX Runtime — GPU-accelerated model inference\n• PyTorch — Deep learning and model management\n• OpenCV + Pillow — Image I/O and filtering\n• HuggingFace Transformers — SigLIP and vision models\n• OpenCLIP — Contrastive vision-language models\n• Pandas + OpenPyXL — Excel reporting and data analysis\n• NumPy + SciPy — Numerical operations and statistics",
@@ -2071,7 +2071,7 @@ _TRANSLATIONS_EN = {
     "log_toggle_show": "Show Master Log",
     "log_toggle_hide": "Hide Master Log",
     "log_open_folder": "Open Log Folder",
-    "splash_app_title": "YERB Advanced Image Tool v4.0 Beta",
+    "splash_app_title": "Manisa Advanced Image Process Tool",
     "splash_loading": "Loading…",
     "splash_loading_fonts": "Loading fonts...",
     "splash_loading_ui": "Preparing interface...",
@@ -3711,7 +3711,7 @@ _TRANSLATIONS_EN = {
 _TRANSLATIONS_KU = {
     **_TRANSLATIONS_TR,
     # --- GENEL & MENÜ ---
-    "app_title": "YERB Suite 4.0 Beta",
+    "app_title": "Manisa Advanced Image Process Tool",
     "welcome": "Bi xêr hatî",
     "menu_home": "Rûpela Sereke",
     "menu_hash": "Dîtina Dubare",

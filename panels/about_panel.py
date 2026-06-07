@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from utils.translations import get_language, register_language_change_callback, tr
 from utils.ui_components import PALETTE, register_theme_refresh_callback
 
-_APP_VERSION = "4.1 Beta"
+_APP_VERSION = "1.0"
 _COPYRIGHT_YEAR = "2025-2026"
 _DEVELOPER = "Yakup Erbilir"
 _EMAIL = "yakuperbilir@gmail.com"
@@ -295,7 +295,7 @@ class AboutPanel(QWidget):
 
     def _refresh_labels(self) -> None:
         self._title.setText(tr("about_title"))
-        self._subtitle.setText(f"YERB Image Suite {_APP_VERSION}")
+        self._subtitle.setText(f"Manisa Advanced Image Process Tool {_APP_VERSION}")
         self._dev.setText(f"{tr('about_developer')}: {_DEVELOPER}")
         self._release.setText(f"v{_APP_VERSION}  •  © {_COPYRIGHT_YEAR} {_DEVELOPER}")
 
@@ -325,10 +325,10 @@ class AboutPanel(QWidget):
     def _load_logo_pixmap() -> QPixmap:
         src_root = Path(__file__).resolve().parent.parent
         candidates = [
-            Path("assets") / "programlogo.png",
-            Path("programlogo.png"),
-            src_root / "assets" / "programlogo.png",
-            src_root / "programlogo.png",
+            Path("assets") / "MAİPT.png",
+            Path("MAİPT.png"),
+            src_root / "assets" / "MAİPT.png",
+            src_root / "MAİPT.png",
         ]
         for candidate in candidates:
             pixmap = QPixmap(str(candidate))
@@ -361,7 +361,7 @@ class AboutPanel(QWidget):
     @staticmethod
     def _build_licenses_text() -> str:
         licenses = [
-            ("YERB Image Suite", f"© {_COPYRIGHT_YEAR} {_DEVELOPER}", "Proprietary"),
+            ("Manisa Advanced Image Process Tool", f"© {_COPYRIGHT_YEAR} {_DEVELOPER}", "Proprietary"),
             ("PySide6", "© The Qt Company", "LGPL v3"),
             ("OpenCV", "© OpenCV team", "Apache 2.0"),
             ("PyTorch", "© Meta Platforms", "BSD-3"),
