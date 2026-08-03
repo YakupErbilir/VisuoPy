@@ -1256,7 +1256,9 @@ class HomePanel(QWidget):
         """Stat kartlarını 80ms aralıklı fade-in ile göster (motion-profile aware)."""
         try:
             from utils.motion_profile import get_effective_motion_profile
-            profile = get_effective_motion_profile()
+            profile = get_effective_motion_profile(
+                get_settings().get("motion_profile", "normal")
+            )
         except Exception:
             profile = "default"
 
@@ -1299,7 +1301,9 @@ class HomePanel(QWidget):
             return
         try:
             from utils.motion_profile import get_effective_motion_profile
-            if get_effective_motion_profile() == "reduced":
+            if get_effective_motion_profile(
+                get_settings().get("motion_profile", "normal")
+            ) == "reduced":
                 return
         except Exception as e:
             _logger.warning("Motion profile check failed: %s", e)

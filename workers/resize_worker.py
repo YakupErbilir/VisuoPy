@@ -15,8 +15,8 @@ from PySide6.QtCore import QObject, Signal
 from utils.translations import tr
 from domain.use_cases.resize_ops import (
     clean_resize_format,
+    ensure_saveable_mode,
     extension_for_output_format,
-    should_convert_to_rgb_for_jpeg,
     transform_and_resize_pil,
 )
 
@@ -91,8 +91,7 @@ class ResizeWorker(QObject):
             img_path = os.path.join(base_dir, filename)
             try:
                 with Image.open(img_path) as img:
-                    if should_convert_to_rgb_for_jpeg(img.mode, fmt_clean):
-                        img = img.convert("RGB")
+                    img = ensure_saveable_mode(img, fmt_clean)
 
                     img_out, target_w, target_h = transform_and_resize_pil(
                         img,

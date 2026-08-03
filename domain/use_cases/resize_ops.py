@@ -71,3 +71,23 @@ def transform_and_resize_pil(
 def should_convert_to_rgb_for_jpeg(img_mode: str, fmt_clean: str) -> bool:
     """JPEG output cannot represent alpha/palette modes; match worker pre-save convert."""
     return fmt_clean == "JPEG" and img_mode in ("RGBA", "P", "LA")
+
+
+def ensure_saveable_mode(img: Image.Image, fmt_clean: str) -> Image.Image:
+    """Convert image to a mode the target format can save, if necessary."""
+    mode = img.mode
+    if fmt_clean == "JPEG":
+        if mode in ("RGBA", "P", "LA", "PA"):
+            return img.convert("RGB")
+        if mode == "CMYK":
+            return img.convert("RGB")
+    elif fmt_clean == "PNG":
+        if mode in ("CMYK", "YCbCr"):
+            return img.convert("RGB")
+    elif fmt_clean == "BMP":
+        if mode in ("RGBA", "LA", "P", "CMYK", "YCbCr"):
+            return img.convert("RGB")
+    elif fmt_clean == "WEBP":
+        if mode in ("P", "CMYK", "YCbCr"):
+            return img.convert("RGB")
+    return img
