@@ -70,13 +70,23 @@ def _terminate_procs(procs: list[subprocess.Popen[bytes]]) -> None:
                 proc.kill()
 
 
-def _run_server(host: str, port: int, *, serve_ui: bool) -> None:
+def _run_server(host: str, port: int, *, serve_ui: bool, allow_python_lab: bool = False) -> None:
+    import os
     import uvicorn
 
-    from backend_api.server import create_app
+    from backend_api.server import _is_loopback_host, create_app
 
     static_dir = UI_DIST if (serve_ui and (UI_DIST / "index.html").is_file()) else None
-    uvicorn.run(create_app(static_ui_dir=static_dir), host=host, port=port)
+    py_lab_enabled = (
+        _is_loopback_host(host)
+        or allow_python_lab
+        or os.environ.get("ALLOW_PYTHON_LAB", "").strip() == "1"
+    )
+    uvicorn.run(
+        create_app(static_ui_dir=static_dir, allow_python_lab=py_lab_enabled),
+        host=host,
+        port=port,
+    )
 
 
 def main() -> int:

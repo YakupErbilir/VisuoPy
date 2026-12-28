@@ -26,8 +26,12 @@ import type {
   PanelModelsResponse,
   PresetsResponse,
   ProfilesResponse,
+  PythonLabRunRequest,
+  PythonLabStatusResponse,
+  PythonTemplateItem,
   RenamerJobRequest,
   ResizerJobRequest,
+  SavedPythonScript,
   SavedScenario,
   ScenarioRunRequest,
   ScenarioStepInput,
@@ -596,6 +600,41 @@ export const api = {
     ),
 
   getSystemAbout: () => requestJson<SystemAboutResponse>("/api/system/about"),
+
+  getPythonLabStatus: () => requestJson<PythonLabStatusResponse>("/api/python-lab/status"),
+
+  listPythonTemplates: () =>
+    requestJson<{ templates: PythonTemplateItem[] }>("/api/python-lab/templates"),
+
+  listPythonScripts: () =>
+    requestJson<{ active_user: string; scripts: SavedPythonScript[] }>(
+      "/api/python-lab/scripts"
+    ),
+
+  savePythonScript: (payload: {
+    id?: string;
+    name: string;
+    description?: string;
+    category?: string;
+    tags?: string[] | string;
+    code: string;
+  }) =>
+    requestJson<{ ok: boolean; script: SavedPythonScript; scripts: SavedPythonScript[] }>(
+      "/api/python-lab/scripts",
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  deletePythonScript: (scriptId: string) =>
+    requestJson<{ ok: boolean; scripts: SavedPythonScript[] }>(
+      `/api/python-lab/scripts/${encodeURIComponent(scriptId)}`,
+      { method: "DELETE" }
+    ),
+
+  runPythonLab: (payload: PythonLabRunRequest) =>
+    requestJson<JobLaunchResponse>("/api/jobs/python-lab", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
 
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);

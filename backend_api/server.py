@@ -71,6 +71,14 @@ from backend_api.profile_routes import (
     record_job_completion_in_profile,
     register_profile_and_about_routes,
 )
+from backend_api.python_lab import (
+    BUILTIN_PYTHON_TEMPLATES,
+    delete_saved_script,
+    get_python_lab_status,
+    list_saved_scripts,
+    run_python_lab_job,
+    upsert_saved_script,
+)
 from domain.use_cases.model_catalog import (
     check_feature_model_readiness,
     get_model_catalog_with_status,
@@ -105,6 +113,29 @@ class ScenarioValidateRequest(BaseModel):
     steps: list[dict[str, Any]]
     in_dir: str | None = None
     out_dir: str | None = None
+
+
+class PythonScriptSaveRequest(BaseModel):
+    id: str | None = None
+    name: str = Field(min_length=1, max_length=120)
+    description: str = ""
+    category: str = "custom"
+    tags: list[str] | str = Field(default_factory=list)
+    code: str = Field(min_length=1)
+
+
+class PythonLabRunRequest(BaseModel):
+    code: str = Field(min_length=1)
+    input_dir: str = ""
+    single_file: str | None = None
+    output_dir: str = ""
+    params: dict[str, Any] = Field(default_factory=dict)
+    timeout_sec: int = Field(default=300, ge=10, le=3600)
+    script_name: str = ""
+
+
+def _is_loopback_host(host: str) -> bool:
+    return (host or "").strip().lower() in {"127.0.0.1", "localhost", "::1"}
 
 
 class PpdRequest(BaseModel):
@@ -589,6 +620,7 @@ def create_app(
     cache_dir: Path | None = None,
     model_downloader: Callable[[str], str] | None = None,
     static_ui_dir: Path | None = None,
+    allow_python_lab: bool = True,
 ) -> FastAPI:
     """Create and configure the YERB Suite FastAPI sidecar application."""
     app = FastAPI(
@@ -1704,6 +1736,62 @@ def create_app(
             raise HTTPException(status_code=404, detail=f"Scenario not found: {name}")
         return {"ok": True, "scenarios": cfg.get_scenarios()}
 
+    # ── Python Lab & Script Library (local loopback gated) ───────────────────
+
+    @app.get("/api/python-lab/status")
+    def python_lab_status() -> dict[str, Any]:
+        return get_python_lab_status(enabled=allow_python_lab)
+
+    @app.get("/api/python-lab/templates")
+    def python_lab_templates() -> dict[str, Any]:
+        return {"templates": BUILTIN_PYTHON_TEMPLATES}
+
+    @app.get("/api/python-lab/scripts")
+    def python_lab_list_scripts() -> dict[str, Any]:
+        cfg = ConfigManager()
+        active_user = cfg.get_active_user()
+        return {"active_user": active_user, "scripts": list_saved_scripts(owner=active_user)}
+
+    @app.post("/api/python-lab/scripts")
+    def python_lab_save_script(req: PythonScriptSaveRequest) -> dict[str, Any]:
+        cfg = ConfigManager()
+        active_user = cfg.get_active_user()
+        try:
+            script = upsert_saved_script(req.model_dump(), owner=active_user)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "ok": True,
+            "script": script,
+            "scripts": list_saved_scripts(owner=active_user),
+        }
+
+    @app.delete("/api/python-lab/scripts/{script_id}")
+    def python_lab_delete_script(script_id: str) -> dict[str, Any]:
+        cfg = ConfigManager()
+        active_user = cfg.get_active_user()
+        ok = delete_saved_script(script_id)
+        if not ok:
+            raise HTTPException(status_code=404, detail=f"Script not found: {script_id}")
+        return {"ok": True, "scripts": list_saved_scripts(owner=active_user)}
+
+    @app.post("/api/jobs/python-lab")
+    def start_python_lab_job(req: PythonLabRunRequest) -> dict[str, Any]:
+        if not allow_python_lab:
+            raise HTTPException(
+                status_code=403,
+                detail="Python Lab execution is disabled on non-loopback network hosts for security.",
+            )
+        payload = req.model_dump()
+        label = (req.script_name or "Python Lab").strip()
+        job = jobs.create_job(
+            "python_lab",
+            payload={"script_name": label, "output_dir": req.output_dir},
+            message=f"Queued {label}",
+        )
+        jobs.run_in_thread(job.job_id, lambda jid: run_python_lab_job(jobs, jid, payload))
+        return {"job_id": job.job_id, "status": job.status}
+
     if static_ui_dir is not None:
         static_root = static_ui_dir.resolve()
         index_html = static_root / "index.html"
@@ -1735,6 +1823,11 @@ def main() -> None:
         action="store_true",
         help="Serve built frontend bundle from ui/dist (same-origin desktop/web mode)",
     )
+    parser.add_argument(
+        "--allow-python-lab",
+        action="store_true",
+        help="Explicitly allow Python Lab execution on non-loopback hosts (use with caution)",
+    )
     args = parser.parse_args()
 
     import os
@@ -1746,7 +1839,16 @@ def main() -> None:
         if (candidate / "index.html").is_file():
             ui_dist = candidate
 
-    uvicorn.run(create_app(static_ui_dir=ui_dist), host=args.host, port=args.port)
+    allow_py_lab = (
+        _is_loopback_host(args.host)
+        or args.allow_python_lab
+        or os.environ.get("ALLOW_PYTHON_LAB", "").strip() == "1"
+    )
+    uvicorn.run(
+        create_app(static_ui_dir=ui_dist, allow_python_lab=allow_py_lab),
+        host=args.host,
+        port=args.port,
+    )
 
 
 if __name__ == "__main__":

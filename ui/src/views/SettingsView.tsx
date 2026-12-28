@@ -64,6 +64,7 @@ type SettingsTab = "general" | "appearance" | "shortcuts";
 
 const STARTUP_PANELS: PanelId[] = [
   "scenario",
+  "python_lab",
   "analyzer",
   "editor",
   "smart_studio",

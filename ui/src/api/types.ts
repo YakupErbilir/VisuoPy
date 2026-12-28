@@ -28,6 +28,7 @@ export interface NotificationItem {
 
 export type PanelId =
   | "scenario"
+  | "python_lab"
   | "editor"
   | "smart_studio"
   | "iqe"
@@ -624,4 +625,59 @@ export interface DisplayInfoResponse {
   refresh_rate_hz: number;
   gamma: number;
   bit_depth: number;
+}
+
+export interface PythonLabStatusResponse {
+  enabled: boolean;
+  python_version: string;
+  packages: Record<string, string>;
+}
+
+export interface PythonTemplateItem {
+  id: string;
+  category: string;
+  tags: string[];
+  title_tr: string;
+  title_en: string;
+  title_ku: string;
+  desc_tr: string;
+  desc_en: string;
+  desc_ku: string;
+  code: string;
+}
+
+export interface SavedPythonScript {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  tags: string[];
+  code: string;
+  owner: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PythonLabImageOutput {
+  title: string;
+  data_url: string;
+  width: number;
+  height: number;
+}
+
+export interface PythonLabTableOutput {
+  title: string;
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+  total_rows: number;
+}
+
+export interface PythonLabRunRequest {
+  code: string;
+  input_dir?: string;
+  single_file?: string;
+  output_dir?: string;
+  params?: Record<string, unknown>;
+  timeout_sec?: number;
+  script_name?: string;
 }

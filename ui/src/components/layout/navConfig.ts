@@ -1,6 +1,7 @@
 import {
   Activity,
   Calculator,
+  Code2,
   Cpu,
   FileSignature,
   FolderKanban,
@@ -33,7 +34,10 @@ export interface NavGroupDef {
 export const NAV_GROUPS: NavGroupDef[] = [
   {
     id: "workbench",
-    items: [{ id: "scenario", icon: GitBranch }],
+    items: [
+      { id: "scenario", icon: GitBranch },
+      { id: "python_lab", icon: Code2 },
+    ],
   },
   {
     id: "stimulusLab",
@@ -72,6 +76,7 @@ export const ALL_PANEL_IDS: PanelId[] = NAV_GROUPS.flatMap((g) =>
 
 export const PANEL_TO_BACKEND_KEY: Record<PanelId, string> = {
   scenario: "scenario",
+  python_lab: "python_lab",
   editor: "editor",
   smart_studio: "smart_studio",
   iqe: "image_quality_enhancer",
@@ -101,6 +106,7 @@ export const BACKEND_KEY_TO_PANEL: Record<string, PanelId> = {
   hash: "hash",
   calculator: "calculator",
   scenario: "scenario",
+  python_lab: "python_lab",
   profile: "profile",
   about: "about",
 };

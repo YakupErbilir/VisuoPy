@@ -19,6 +19,7 @@ import { IqeView } from "./views/IqeView";
 import { ModelManagerView } from "./views/ModelManagerView";
 import { MorphView } from "./views/MorphView";
 import { ProfileView } from "./views/ProfileView";
+import { PythonLabView } from "./views/PythonLabView";
 import { RenamerView } from "./views/RenamerView";
 import { ResizerView } from "./views/ResizerView";
 import { ScenarioWorkbenchView } from "./views/ScenarioWorkbenchView";
@@ -122,6 +123,8 @@ export const App: React.FC = () => {
     switch (activePanel) {
       case "scenario":
         return <ScenarioWorkbenchView />;
+      case "python_lab":
+        return <PythonLabView />;
       case "analyzer":
         return <AnalyzerView />;
       case "smart_studio":

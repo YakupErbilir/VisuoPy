@@ -91,6 +91,7 @@ function readInitialPreferences(): AppPreferences {
 
 const VALID_PANELS = new Set<PanelId>([
   "scenario",
+  "python_lab",
   "editor",
   "smart_studio",
   "iqe",
