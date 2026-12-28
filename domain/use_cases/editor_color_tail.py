@@ -29,10 +29,11 @@ def apply_gamma_grayscale_padding(bgr: np.ndarray, params: dict) -> np.ndarray:
     res_bgr = bgr
 
     if params.get("do_gamma"):
-        gamma = params.get("gamma_val", 1.0)
-        img_float = res_bgr.astype(np.float32) / 255.0
-        corrected = np.power(img_float, 1.0 / gamma)
-        res_bgr = (corrected * 255).astype(np.uint8)
+        gamma = float(params.get("gamma_val", 1.0) or 1.0)
+        if gamma > 0:
+            img_float = np.clip(res_bgr.astype(np.float32) / 255.0, 0.0, 1.0)
+            corrected = np.power(img_float, 1.0 / gamma)
+            res_bgr = np.clip(corrected * 255.0, 0.0, 255.0).astype(np.uint8)
 
     if params.get("do_grayscale"):
         gray = cv2.cvtColor(res_bgr, cv2.COLOR_BGR2GRAY)

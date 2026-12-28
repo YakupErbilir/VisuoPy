@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import logging
 from pathlib import Path
@@ -146,7 +147,7 @@ class PftSrProvider(IqeProviderBase):
             "use_checkpoint": False,
         }
 
-    def _load_native_model(self, factor: int) -> tuple[Any, int, str] | None:
+    def _load_native_model(self, factor: int) -> tuple[Any, Any, int, str] | None:
         if self._native_probe_done:
             if self._native_model is None:
                 return None
@@ -171,7 +172,7 @@ class PftSrProvider(IqeProviderBase):
 
             ensure_basicsr_torchvision_shim()
             # Official PFT-SR exposes `basicsr.archs.pft_arch.PFT` when runtime is installed.
-            from basicsr.archs.pft_arch import PFT
+            PFT = getattr(importlib.import_module("basicsr.archs.pft_arch"), "PFT")
         except Exception as e:
             self._native_model = None
             self._runtime_error = f"native PFT import failed: {e}"
@@ -194,7 +195,7 @@ class PftSrProvider(IqeProviderBase):
                         nk = nk[7:]
                     cleaned[nk] = v
                 model.load_state_dict(cleaned, strict=False)
-            model.to(self._native_device)
+            model.to(device=self._native_device, dtype=torch.float32)
             model.eval()
             self._native_model = (torch, model, scale, variant)
             return self._native_model

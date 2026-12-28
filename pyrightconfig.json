@@ -1,0 +1,22 @@
+{
+  "include": [
+    "."
+  ],
+  "exclude": [
+    "**/__pycache__",
+    "build",
+    "dist",
+    "graphify-out",
+    ".venv",
+    "venv"
+  ],
+  "venvPath": "C:/Users/yakup/AppData/Local/Programs/Python",
+  "venv": "Python313",
+  "extraPaths": [
+    "."
+  ],
+  "pythonVersion": "3.13",
+  "pythonPlatform": "Windows",
+  "reportMissingImports": "warning",
+  "reportMissingModuleSource": "none"
+}

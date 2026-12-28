@@ -47,7 +47,7 @@ class SiglipScorer:
         return self._device
 
     def score_labels(self, pil_rgb: Any, text_labels: list[str]) -> np.ndarray:
-        """Return softmax probabilities over ``text_labels`` (shape ``(len(labels),)``)."""
+        """Return calibrated SigLIP sigmoid probabilities over ``text_labels`` (Zhai et al., 2023)."""
         import torch
 
         if not text_labels:
@@ -63,5 +63,5 @@ class SiglipScorer:
         with torch.inference_mode():
             out = self._model(**inputs)
             logits = out.logits_per_image
-            probs = torch.softmax(logits, dim=-1)[0].detach().cpu().numpy().astype(np.float32)
+            probs = torch.sigmoid(logits)[0].detach().cpu().numpy().astype(np.float32)
         return probs

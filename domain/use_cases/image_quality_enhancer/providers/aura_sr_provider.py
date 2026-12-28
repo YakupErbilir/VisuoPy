@@ -59,6 +59,8 @@ class AuraSrProvider(IqeProviderBase):
             else:
                 raise FileNotFoundError("AuraSR checkpoint not found (model.safetensors/model.ckpt)")
             model.upsampler.load_state_dict(checkpoint, strict=True)
+            model.upsampler.to(device=dev, dtype=torch.float32)
+            model.upsampler.eval()
             self._runtime_model = model
             logging.getLogger("YERB.hf").info(
                 "IQE model runtime: provider=aura_sr model_id=%s torch_device=%s",

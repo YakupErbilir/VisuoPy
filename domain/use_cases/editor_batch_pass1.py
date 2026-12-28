@@ -103,8 +103,7 @@ def editor_batch_pass1_finalize(
         global_l_mean = acc.lum_mean_sum / acc.valid_lum_count
         global_l_std = acc.lum_std_sum / acc.valid_lum_count
 
-    # Physical SF: override global stats with BT.601-based batch stats
-    if do_sf and sf_mode in (1, 2, 3, 4) and acc.sf_phys_stats.count > 0:
-        global_l_mean, global_l_std = acc.sf_phys_stats.finalize()
-
+    # Keep global_l_mean / global_l_std strictly in CIE L* [0..100] scale.
+    # Physical SF BT.601 [0..255] stats are finalized separately by callers
+    # via acc.sf_phys_stats.finalize().
     return (mean_amp, global_l_mean, global_l_std)

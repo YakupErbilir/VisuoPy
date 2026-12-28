@@ -138,20 +138,18 @@ class SFPhysicalParams:
 # PPD / CPI conversion
 # ---------------------------------------------------------------------------
 
+from domain.use_cases.vision_math import pixels_per_degree
+
+
 def compute_ppd(screen_width_px: int, screen_width_cm: float, viewing_distance_cm: float) -> float:
     """
-    Compute Pixels Per Degree (PPD).
+    Compute exact Pixels Per Degree (PPD) using ``vision_math.pixels_per_degree``.
 
-    PPD = (screen_width_px / screen_width_cm)
-          * viewing_distance_cm
-          * tan(π/180)          [≈ 0.01745]
-
-    Returns at least 1.0 to avoid division by zero.
+    Returns at least 1.0 to avoid division by zero or invalid configurations.
     """
-    if screen_width_cm <= 0 or viewing_distance_cm <= 0:
+    if screen_width_px <= 0 or screen_width_cm <= 0 or viewing_distance_cm <= 0:
         return 1.0
-    px_per_cm = screen_width_px / screen_width_cm
-    ppd = px_per_cm * viewing_distance_cm * math.tan(math.radians(1.0))
+    ppd = pixels_per_degree(screen_width_px, screen_width_cm, viewing_distance_cm)
     return max(1.0, ppd)
 
 def cpd_to_cpi(cpd: float, image_width_px: int, ppd: float) -> float:
@@ -169,6 +167,14 @@ def cpd_to_cpi(cpd: float, image_width_px: int, ppd: float) -> float:
 # ---------------------------------------------------------------------------
 # Distance matrix (centre-normalised, in cycles per image)
 # ---------------------------------------------------------------------------
+
+def _distance_matrix_cpd(rows: int, cols: int, ppd: float) -> np.ndarray:
+    """Isotropic radial spatial frequency grid in Cycles Per Degree (CPD)."""
+    u_cpd = np.fft.fftfreq(cols) * ppd
+    v_cpd = np.fft.fftfreq(rows) * ppd
+    U, V = np.meshgrid(u_cpd, v_cpd)
+    return np.sqrt(U ** 2 + V ** 2)
+
 
 def _distance_matrix_cpi(rows: int, cols: int) -> np.ndarray:
     """
@@ -293,19 +299,19 @@ def apply_sf_filter_gray(
         # No filtering: only normalize.
         filtered = lum_f64.copy()
     else:
-        cutoff_cpi = cpd_to_cpi(sp.cutoff_cpd, cols, ppd)
-        D = _distance_matrix_cpi(rows, cols)
-        order = sp.butterworth_order
+        cutoff_cpd = max(1e-3, float(sp.cutoff_cpd))
+        D_cpd = _distance_matrix_cpd(rows, cols, ppd)
+        order = max(1, int(sp.butterworth_order))
 
         if mode == "lowpass":
-            mask = _butterworth_lp_mask(D, cutoff_cpi, order)
+            mask = _butterworth_lp_mask(D_cpd, cutoff_cpd, order)
         elif mode == "highpass":
-            mask = _butterworth_hp_mask(D, cutoff_cpi, order)
+            mask = _butterworth_hp_mask(D_cpd, cutoff_cpd, order)
         elif mode == "bandpass":
-            high_cpi = cpd_to_cpi(sp.cutoff_high_cpd, cols, ppd)
-            low_cpi = min(cutoff_cpi, high_cpi)
-            high_cpi = max(cutoff_cpi, high_cpi)
-            mask = _butterworth_bp_mask(D, low_cpi, high_cpi, order)
+            high_cpd = max(1e-3, float(sp.cutoff_high_cpd))
+            low_cpd = min(cutoff_cpd, high_cpd)
+            high_cpd = max(cutoff_cpd, high_cpd)
+            mask = _butterworth_bp_mask(D_cpd, low_cpd, high_cpd, order)
         else:
             mask = np.ones((rows, cols), dtype=np.float64)
 

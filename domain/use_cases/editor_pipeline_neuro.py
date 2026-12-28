@@ -18,20 +18,95 @@ from __future__ import annotations
 import numpy as np
 import cv2
 
-def apply_pipeline_noise(bgr: np.ndarray, fparams: dict) -> np.ndarray:
-    noise_type = fparams.get("type", "gaussian")
-    intensity = fparams.get("intensity", 10)
+from domain.use_cases.vision_math import linear_to_srgb, srgb_to_linear
 
-    if noise_type == "gaussian":
+# IEC 61966-2-1 sRGB (D65) <-> CIE 1931 XYZ
+_M_SRGB_TO_XYZ = np.array(
+    [
+        [0.4124564, 0.3575761, 0.1804375],
+        [0.2126729, 0.7151522, 0.0721750],
+        [0.0193339, 0.1191920, 0.9503041],
+    ],
+    dtype=np.float64,
+)
+_M_XYZ_TO_SRGB = np.linalg.inv(_M_SRGB_TO_XYZ)
+
+# Bradford chromatic adaptation matrix (CIECAM02 / ICC)
+_M_BRADFORD = np.array(
+    [
+        [0.8951, 0.2664, -0.1614],
+        [-0.7502, 1.7135, 0.0367],
+        [0.0389, -0.0685, 1.0296],
+    ],
+    dtype=np.float64,
+)
+_M_BRADFORD_INV = np.linalg.inv(_M_BRADFORD)
+
+# Hunt-Pointer-Estevez (D65-normalized) XYZ -> LMS cone fundamentals
+_M_XYZ_TO_LMS_HPE = np.array(
+    [
+        [0.4002, 0.7076, -0.0808],
+        [-0.2263, 1.1653, 0.0457],
+        [0.0000, 0.0000, 0.9182],
+    ],
+    dtype=np.float64,
+)
+_D65_XYZ = np.array([0.95047, 1.00000, 1.08883], dtype=np.float64)
+
+
+def bgr_to_lms_hpe(bgr: np.ndarray) -> np.ndarray:
+    """Convert sRGB BGR uint8 image to linear HPE LMS cone activations."""
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float64) / 255.0
+    rgb_lin = srgb_to_linear(rgb)
+    xyz = rgb_lin @ _M_SRGB_TO_XYZ.T
+    return xyz @ _M_XYZ_TO_LMS_HPE.T
+
+
+def _cct_to_xyz_white(temp_k: float) -> np.ndarray:
+    """Approximate Planckian/daylight illuminant white XYZ (Y=1) from CCT (Kang et al., 2002)."""
+    t = float(np.clip(temp_k, 1667.0, 25000.0))
+    inv_t = 1000.0 / t
+    if t <= 4000.0:
+        x = (
+            -0.2661239 * inv_t**3
+            - 0.2343589 * inv_t**2
+            + 0.8776956 * inv_t
+            + 0.179910
+        )
+    else:
+        x = (
+            -3.0258469 * inv_t**3
+            + 2.1070379 * inv_t**2
+            + 0.2226347 * inv_t
+            + 0.240390
+        )
+
+    if t <= 2222.0:
+        y = -1.1063814 * x**3 - 1.34811020 * x**2 + 2.18555832 * x - 0.20219683
+    elif t <= 4000.0:
+        y = -0.9549476 * x**3 - 1.37418593 * x**2 + 2.09137015 * x - 0.16748867
+    else:
+        y = 3.0817580 * x**3 - 5.87338670 * x**2 + 3.75112997 * x - 0.37001483
+
+    y = max(y, 1e-6)
+    return np.array([x / y, 1.0, (1.0 - x - y) / y], dtype=np.float64)
+
+
+def apply_pipeline_noise(bgr: np.ndarray, fparams: dict) -> np.ndarray:
+    nt = str(fparams.get("type", "gaussian") or "gaussian").strip().lower()
+    intensity = float(fparams.get("intensity", 10) or 0)
+    rng = np.random.default_rng(fparams.get("seed"))
+
+    if "gauss" in nt:
         sigma = intensity * 0.5
-        noise = np.random.randn(*bgr.shape) * sigma
+        noise = rng.normal(0.0, sigma, size=bgr.shape)
         return np.clip(bgr.astype(np.float32) + noise, 0, 255).astype(np.uint8)
-    if noise_type == "salt_pepper":
-        prob = intensity / 1000.0
-        mask = np.random.random(bgr.shape[:2])
+    if any(tok in nt for tok in ("salt", "pepper", "tuz", "biber")):
+        prob = max(0.0, min(1.0, intensity / 1000.0))
+        mask = rng.random(bgr.shape[:2])
         result = bgr.copy()
-        result[mask < prob / 2] = 0
-        result[mask > 1 - prob / 2] = 255
+        result[mask < prob / 2.0] = 0
+        result[mask > 1.0 - prob / 2.0] = 255
         return result
     return bgr
 
@@ -51,10 +126,16 @@ def apply_pipeline_gabor(bgr: np.ndarray, fparams: dict) -> np.ndarray:
     roty = -x * np.sin(theta) + y * np.cos(theta)
     g = np.exp(-0.5 * (rotx**2 / sigma_x**2 + roty**2 / sigma_y**2))
     g = g * np.cos(2 * np.pi * freq * rotx)
-    g = g / np.sum(np.abs(g))
-    gabor_result = cv2.filter2D(gray, -1, g.astype(np.float32))
-    gabor_result = cv2.normalize(gabor_result, None, 0, 255, cv2.NORM_MINMAX)
-    return cv2.cvtColor(gabor_result.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    g = g - np.mean(g)  # zero-DC balanced Gabor kernel
+    denom = float(np.sum(np.abs(g)))
+    if denom > 1e-12:
+        g = g / denom
+    gabor_result = cv2.filter2D(gray, cv2.CV_32F, g.astype(np.float32))
+    if float(np.ptp(gabor_result)) > 1e-9:
+        gabor_vis = cv2.normalize(gabor_result, None, 0, 255, cv2.NORM_MINMAX)
+    else:
+        gabor_vis = np.full_like(gabor_result, 128.0)
+    return cv2.cvtColor(np.clip(gabor_vis, 0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
 
 def apply_pipeline_dog(bgr: np.ndarray, fparams: dict) -> np.ndarray:
     sigma1 = fparams.get("sigma1", 1.0)
@@ -76,44 +157,33 @@ def apply_pipeline_csf(bgr: np.ndarray, fparams: dict) -> np.ndarray:
     Note: This requires image_ppd parameter for physical calibration.
     Without image_ppd, defaults to 30 ppd which is typical for vision experiments.
     """
-    image_ppd = fparams.get("image_ppd", 30.0)  # pixels per degree
-    peak_freq_cpd = fparams.get("peak", 4.0)  # cycles per degree (optimal ~4 cpd)
+    image_ppd = max(1.0, float(fparams.get("image_ppd", 30.0) or 30.0))  # pixels per degree
+    peak_freq_cpd = max(0.25, float(fparams.get("peak", 4.0) or 4.0))  # cycles per degree
 
-    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float64)
     h, w = gray.shape
 
-    # 2D FFT
-    f = np.fft.fft2(gray)
-    fshift = np.fft.fftshift(f)
+    # 2D isotropic frequency grid in cycles per degree (unshifted, matches fft2)
+    fx = np.fft.fftfreq(w) * image_ppd
+    fy = np.fft.fftfreq(h) * image_ppd
+    FX, FY = np.meshgrid(fx, fy)
+    freq_cpd = np.sqrt(FX**2 + FY**2)
 
-    # Frequency grid in cycles per degree
-    cy, cx = h // 2, w // 2
-    y_idx, x_idx = np.indices((h, w))
-    r = np.sqrt((x_idx - cx) ** 2 + (y_idx - cy) ** 2)
+    # Mannos-Sakrison (1974) CSF scaled so its peak sits at peak_freq_cpd
+    # Natural peak of 2.6*(0.0192 + 0.114*f)*exp(-(0.114*f)^1.1) is ~7.93 cpd
+    f_ms_peak = 7.93
+    f_scaled = freq_cpd * (f_ms_peak / peak_freq_cpd)
+    csf_response = 2.6 * (0.0192 + 0.114 * f_scaled) * np.exp(-((0.114 * f_scaled) ** 1.1))
+    csf_max = float(np.max(csf_response))
+    if csf_max > 1e-12:
+        csf_response = csf_response / csf_max
+    # Preserve DC (mean luminance)
+    csf_response[0, 0] = 1.0
 
-    # Convert to cycles per degree
-    max_dim = max(h, w)
-    nyquist_cpd = (max_dim / 2) / image_ppd
-    freq_cpd = r / max_dim * 2 * nyquist_cpd
-
-    # Mannos-Sakrison (1974) CSF model parameters
-    # Standard form: CSF(f) = 2.6 * (0.0192 + 0.114*f) * exp(-(0.114*f)^1.1)
-    # Simplified Gaussian approximation around peak frequency
-    a = 2.6
-    b = 0.114
-    csf_response = a * (0.0192 + b * freq_cpd) * np.exp(-(b * freq_cpd) ** 1.1)
-
-    # Normalize CSF response
-    csf_response = csf_response / (csf_response.max() + 1e-9)
-
-    # Apply CSF weighting
-    fshift = fshift * csf_response.astype(np.complex64)
-
-    # Inverse FFT
-    f_ishift = np.fft.ifftshift(fshift)
-    img_back = np.fft.ifft2(f_ishift)
-    img_back = np.abs(img_back)
-    img_back = cv2.normalize(img_back, None, 0, 255, cv2.NORM_MINMAX)
+    # Real-part inverse FFT (never np.abs, which destroys signed contrast residuals)
+    f_filtered = np.fft.fft2(gray) * csf_response
+    img_back = np.real(np.fft.ifft2(f_filtered))
+    img_back = np.clip(img_back, 0.0, 255.0)
 
     return cv2.cvtColor(img_back.astype(np.uint8), cv2.COLOR_GRAY2BGR)
 
@@ -131,30 +201,17 @@ def apply_pipeline_lms(bgr: np.ndarray, fparams: dict) -> np.ndarray:
       and long-wavelength-sensitive cones derived from measurements in observers
       of known genotype. Vision Research, 40(13), 1711-1737.
     """
-    lms_channel = fparams.get("channel", 0)  # 0=L, 1=M, 2=S
-
-    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
-
-    # Smith-Pokorny (1975) 2-degree LMS fundamentals
-    # Standard transformation from RGB (sRGB) to LMS
-    # Matrix derived from cone fundamentals and sRGB primaries
-    # L = 0.3138*R + 0.6395*G + 0.0467*B
-    # M = 0.1551*R + 0.7579*G + 0.0870*B
-    # S = 0.0162*R + 0.1095*G + 0.8743*B
-
-    L = 0.3138 * rgb[:, :, 0] + 0.6395 * rgb[:, :, 1] + 0.0467 * rgb[:, :, 2]
-    M = 0.1551 * rgb[:, :, 0] + 0.7579 * rgb[:, :, 1] + 0.0870 * rgb[:, :, 2]
-    S = 0.0162 * rgb[:, :, 0] + 0.1095 * rgb[:, :, 1] + 0.8743 * rgb[:, :, 2]
-
+    lms_channel = int(fparams.get("channel", 0) or 0)  # 0=L, 1=M, 2=S
+    lms = bgr_to_lms_hpe(bgr)
     if lms_channel == 0:
-        lms_vis = L
+        lms_vis = lms[:, :, 0]
     elif lms_channel == 1:
-        lms_vis = M
+        lms_vis = lms[:, :, 1]
     else:
-        lms_vis = S
+        lms_vis = lms[:, :, 2]
 
-    lms_vis = cv2.normalize(lms_vis, None, 0, 255, cv2.NORM_MINMAX)
-    return cv2.cvtColor(lms_vis.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    lms_vis = cv2.normalize(lms_vis.astype(np.float32), None, 0, 255, cv2.NORM_MINMAX)
+    return cv2.cvtColor(np.clip(lms_vis, 0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
 
 # Backward-compatible alias (deprecated, use apply_pipeline_weber_local)
 def apply_pipeline_weber(bgr: np.ndarray, fparams: dict) -> np.ndarray:
@@ -176,24 +233,19 @@ def apply_pipeline_weber_local(bgr: np.ndarray, fparams: dict) -> np.ndarray:
         Larger values = more global background, smaller = more local.
         Default 10.0 pixels.
     """
-    bg_sigma = fparams.get("bg_sigma", 10.0)
+    bg_sigma = max(0.5, float(fparams.get("bg_sigma", fparams.get("i0", 10.0)) or 10.0))
 
-    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float64) / 255.0
+    rgb_lin = srgb_to_linear(rgb)
+    # Linear BT.709 relative luminance
+    lum = 0.2126 * rgb_lin[:, :, 0] + 0.7152 * rgb_lin[:, :, 1] + 0.0722 * rgb_lin[:, :, 2]
 
-    # Add small epsilon to avoid division by zero
-    epsilon = 1.0
+    epsilon = 1e-3
+    L_bg = cv2.GaussianBlur(lum, (0, 0), bg_sigma)
+    weber_contrast = (lum - L_bg) / (L_bg + epsilon)
 
-    # Estimate background luminance via Gaussian smoothing
-    L_bg = cv2.GaussianBlur(gray, (0, 0), bg_sigma)
-
-    # Weber contrast: (L - L_bg) / L_bg
-    # Positive values = brighter than background (local increments)
-    # Negative values = darker than background (local decrements)
-    weber_contrast = (gray - L_bg) / (L_bg + epsilon)
-
-    # Normalize for visualization (centered at 0.5)
-    # Typical Weber contrast ranges: +/- 0.5 (50% contrast) is strong
-    weber_vis = np.clip((weber_contrast + 0.5), 0, 1) * 255
+    # Normalize for visualization (centered at 0.5; +/- 0.5 contrast maps to [0, 1])
+    weber_vis = np.clip((weber_contrast + 0.5), 0.0, 1.0) * 255.0
 
     return cv2.cvtColor(weber_vis.astype(np.uint8), cv2.COLOR_GRAY2BGR)
 
@@ -225,44 +277,26 @@ def apply_pipeline_chromatic(bgr: np.ndarray, fparams: dict) -> np.ndarray:
     - von Kries, J. (1905). Die Gesichtsempfindungen.
     - Fairchild, M. D. (2013). Color Appearance Models (3rd ed.). Wiley.
     """
-    temp = fparams.get("temp", 6500)
+    temp = float(fparams.get("temp", 6500) or 6500.0)
+    if abs(temp - 6500.0) < 1e-3:
+        return bgr.copy()
 
-    # Convert to RGB for processing
-    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float64) / 255.0
+    rgb_lin = srgb_to_linear(rgb)
+    xyz = rgb_lin @ _M_SRGB_TO_XYZ.T
+    lms = xyz @ _M_BRADFORD.T
 
-    # Bradford transformation matrix: RGB to LMS (more accurate than direct)
-    # Bradford matrix for chromatic adaptation (CIECAM02 compatible)
-    L = 0.8951 * rgb[:, :, 0] + 0.2664 * rgb[:, :, 1] - 0.1614 * rgb[:, :, 2]
-    M = -0.7502 * rgb[:, :, 0] + 1.7135 * rgb[:, :, 1] + 0.0367 * rgb[:, :, 2]
-    S = 0.0389 * rgb[:, :, 0] - 0.0685 * rgb[:, :, 1] + 1.0296 * rgb[:, :, 2]
+    # True von Kries adaptation in Bradford cone space from D65 to target CCT white
+    lms_d65 = _D65_XYZ @ _M_BRADFORD.T
+    lms_tgt = _cct_to_xyz_white(temp) @ _M_BRADFORD.T
+    gains = lms_tgt / np.maximum(lms_d65, 1e-9)
 
-    # Calculate reference white (D65) and target adaptation coefficients
-    # Using approximation: L,M,S scaling factors for chromatic adaptation
-    if temp < 6500:
-        # Warmer (redder) illuminant - boost L, reduce S
-        scale_L = 1.0 + (6500 - temp) / 8000
-        scale_M = 1.0 + (6500 - temp) / 12000
-        scale_S = 1.0 - (6500 - temp) / 6000
-    else:
-        # Cooler (bluer) illuminant - reduce L, boost S
-        scale_L = 1.0 - (temp - 6500) / 8000
-        scale_M = 1.0 - (temp - 6500) / 12000
-        scale_S = 1.0 + (temp - 6500) / 6000
+    xyz_adapt = (lms * gains) @ _M_BRADFORD_INV.T
+    rgb_lin_adapt = xyz_adapt @ _M_XYZ_TO_SRGB.T
+    rgb_srgb_adapt = linear_to_srgb(rgb_lin_adapt)
+    adapted = np.clip(rgb_srgb_adapt * 255.0, 0.0, 255.0).astype(np.uint8)
 
-    # Apply von Kries scaling
-    L_adapt = L * scale_L
-    M_adapt = M * scale_M
-    S_adapt = S * scale_S
-
-    # Inverse Bradford: LMS to RGB
-    R = 0.9860 * L_adapt - 0.1471 * M_adapt + 0.1600 * S_adapt
-    G = 0.4323 * L_adapt + 0.5184 * M_adapt + 0.0493 * S_adapt
-    B = -0.0085 * L_adapt + 0.0400 * M_adapt + 0.9685 * S_adapt
-
-    adapted = np.stack([R, G, B], axis=2)
-    adapted = np.clip(adapted, 0, 255)
-
-    return cv2.cvtColor(adapted.astype(np.uint8), cv2.COLOR_RGB2BGR)
+    return cv2.cvtColor(adapted, cv2.COLOR_RGB2BGR)
 
 def apply_pipeline_simultaneous(bgr: np.ndarray, fparams: dict) -> np.ndarray:
     """

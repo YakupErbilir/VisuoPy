@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from application.services.model_cache_service import model_cache_dir_for
+from domain.use_cases.model_cache_paths import model_cache_dir_for
 from domain.use_cases.image_quality_enhancer.providers.aura_sr_provider import (
     AuraSrProvider,
     build_spec as build_aura_spec,

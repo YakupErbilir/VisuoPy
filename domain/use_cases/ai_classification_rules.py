@@ -54,10 +54,23 @@ def classify_by_rules(filename: str, rules: list[RuleSpec], fallback: str) -> st
                 return rule.target
     return fallback
 
+_WIN_RESERVED_NAMES: frozenset[str] = frozenset(
+    {
+        "CON", "PRN", "AUX", "NUL",
+        *(f"COM{i}" for i in range(1, 10)),
+        *(f"LPT{i}" for i in range(1, 10)),
+    }
+)
+
+
 def sanitize_folder_name(label: str) -> str:
     safe = re.sub(r"[\\/:*?\"<>|]+", "_", (label or "").strip())
     safe = safe.strip(" .")
-    return safe or "unclassified"
+    if not safe:
+        return "unclassified"
+    if safe.upper() in _WIN_RESERVED_NAMES:
+        return f"{safe}_"
+    return safe
 
 def unique_destination_path(dst_dir: Path, filename: str) -> Path:
     dst_dir.mkdir(parents=True, exist_ok=True)

@@ -18,7 +18,7 @@ import cv2
 
 from domain.use_cases.analyzer_metrics import get_naps_categories
 from domain.use_cases.vision_semantic.loader import load_vision_semantic_predictors
-from application.services.model_cache_service import model_cache_dir_for
+from domain.use_cases.model_cache_paths import model_cache_dir_for
 from utils.config_manager import (
     check_segmentation_onnx_path,
     default_vision_blip_hf_id,

@@ -1,5 +1,4 @@
-# YERB Suite 3.0 Beta — Python Dependencies
-# CPU environment (portable build / CI)
+# Default CPU environment (desktop / web / CI)
 #
 # Setup:
 #   python -m venv .venv
@@ -8,33 +7,7 @@
 #
 # For NVIDIA GPU (CUDA), see requirements-gpu-nvidia.txt
 
-# Core UI
-PySide6>=6.6
+-r requirements-base.txt
 
-# Scientific / Image processing
-numpy>=1.26
-opencv-python>=4.8
-Pillow>=10.0
-scipy>=1.11
-scikit-image>=0.22
-pandas>=2.0
-openpyxl>=3.1
-
-# ML / Hugging Face (models download on first run)
-transformers>=4.40.0
-peft>=0.11.0
-safetensors>=0.4.0
-huggingface_hub>=0.23.0
-aura-sr>=0.0.4
-sentencepiece>=0.2.0
-
-# Inference
-onnxruntime>=1.17.0
 torch>=2.2.0
-
-# Build
-deeplabv3plus
-pyinstaller>=6.0
-
-# Development (optional)
-# pytest
+onnxruntime>=1.17.0

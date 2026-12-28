@@ -364,6 +364,7 @@ def init_directories():
                 "analyzer": {},
                 "ai_classification": {},
                 "image_quality_enhancer": {},
+                "smart_studio": {},
                 "renamer": {},
                 "resizer": {},
                 "editor": {}
@@ -400,6 +401,7 @@ def ensure_user_files():
                         "analyzer": {},
                         "ai_classification": {},
                         "image_quality_enhancer": {},
+                        "smart_studio": {},
                         "renamer": {},
                         "resizer": {},
                         "editor": {}
@@ -465,6 +467,12 @@ DEFAULT_VISION_IQE_SCUNET_HF = "deepinv/scunet"
 # IQE deblur: repos with PyTorch ``.pth`` usable by providers (see docs/RELEASE_IQE_DEBLUR_DENOISE.md).
 DEFAULT_VISION_IQE_FFTFORMER_HF = "deepinv/Restormer"
 DEFAULT_VISION_IQE_SWINIR_HF = "deepinv/swinir"
+# Akıllı Stüdyo (Smart Studio): Arka plan kaldırma & yapay zeka nesne/metin silme (LaMa).
+DEFAULT_VISION_STUDIO_BIREFNET_HF = "ZhengPeng7/BiRefNet"
+DEFAULT_VISION_STUDIO_RMBG_HF = "briaai/RMBG-1.4"
+DEFAULT_VISION_STUDIO_INSPYRENET_HF = "plemeri/InSPyReNet"
+DEFAULT_VISION_STUDIO_U2NET_HF = "flannel/u2net-onnx"
+DEFAULT_VISION_STUDIO_LAMA_HF = "Carve/LaMa-ONNX"
 DEFAULT_DETECTION_MODE = "quality"
 
 def default_vision_emotic_hf_id() -> str:
@@ -508,6 +516,27 @@ def default_vision_iqe_fftformer_hf_id() -> str:
 
 def default_vision_iqe_swinir_hf_id() -> str:
     return os.environ.get("YERB_IQE_SWINIR_MODEL", "").strip() or DEFAULT_VISION_IQE_SWINIR_HF
+
+def default_vision_studio_birefnet_hf_id() -> str:
+    return (
+        os.environ.get("YERB_STUDIO_BIREFNET_MODEL", "").strip()
+        or DEFAULT_VISION_STUDIO_BIREFNET_HF
+    )
+
+def default_vision_studio_rmbg_hf_id() -> str:
+    return os.environ.get("YERB_STUDIO_RMBG_MODEL", "").strip() or DEFAULT_VISION_STUDIO_RMBG_HF
+
+def default_vision_studio_inspyrenet_hf_id() -> str:
+    return (
+        os.environ.get("YERB_STUDIO_INSPYRENET_MODEL", "").strip()
+        or DEFAULT_VISION_STUDIO_INSPYRENET_HF
+    )
+
+def default_vision_studio_u2net_hf_id() -> str:
+    return os.environ.get("YERB_STUDIO_U2NET_MODEL", "").strip() or DEFAULT_VISION_STUDIO_U2NET_HF
+
+def default_vision_studio_lama_hf_id() -> str:
+    return os.environ.get("YERB_STUDIO_LAMA_MODEL", "").strip() or DEFAULT_VISION_STUDIO_LAMA_HF
 
 def default_detection_mode() -> str:
     """
@@ -658,7 +687,7 @@ _HQ_LIGHT_FIRST = [
     "imagenet_quality.onnx",
 ]
 
-def check_onnx_model(model_name: str = None) -> str | None:
+def check_onnx_model(model_name: str | None = None) -> str | None:
     """
     ONNX model dosyasının varlığını kontrol eder.
     Varsayılan: mobilenetv3-large.onnx (önce), mobilenetv2-12.onnx (fallback)
@@ -976,7 +1005,13 @@ class ConfigManager:
     def add_recent_file(self, filepath: str):
         """Son kullanılan dosyalar listesine ekle"""
         recent = self.get("recent_files", [])
-        max_files = self.get("max_recent_files", 10)
+        if not isinstance(recent, list):
+            recent = []
+        raw_max = self.get("max_recent_files", 10)
+        try:
+            max_files = max(1, int(raw_max))
+        except (TypeError, ValueError):
+            max_files = 10
         # Dosyayı listeden kaldır (varsa) ve başa ekle
         if filepath in recent:
             recent.remove(filepath)

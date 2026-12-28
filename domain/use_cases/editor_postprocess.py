@@ -13,6 +13,7 @@ from domain.use_cases.editor_pipeline_neuro import (
     apply_pipeline_noise,
     apply_pipeline_simultaneous,
     apply_pipeline_weber,
+    bgr_to_lms_hpe,
 )
 
 def apply_science_stack(bgr: np.ndarray, params: dict) -> np.ndarray:
@@ -54,21 +55,27 @@ def apply_lms_opponent_if_enabled(bgr: np.ndarray, params: dict) -> np.ndarray:
     if not params.get("enabled", False):
         return bgr
 
-    lms_channel = params.get("channel", 0)
-    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
-    l_val = 0.4002 * rgb[:, :, 0] + 0.7075 * rgb[:, :, 1] - 0.0807 * rgb[:, :, 2]
-    m_val = -0.2280 * rgb[:, :, 0] + 1.1500 * rgb[:, :, 1] + 0.0612 * rgb[:, :, 2]
-    s_val = 0.0000 * rgb[:, :, 0] + 0.0000 * rgb[:, :, 1] + 1.0000 * rgb[:, :, 2]
+    lms_channel = int(params.get("channel", 0) or 0)
+    lms = bgr_to_lms_hpe(bgr)
+    l_val = lms[:, :, 0]
+    m_val = lms[:, :, 1]
+    s_val = lms[:, :, 2]
 
     if lms_channel == 0:
         opponent = l_val - m_val
     elif lms_channel == 1:
-        opponent = s_val - (l_val + m_val) / 2
+        opponent = s_val - (l_val + m_val) / 2.0
     else:
-        opponent = np.sqrt((l_val - m_val) ** 2 + (s_val - (l_val + m_val) / 2) ** 2)
+        opponent = np.sqrt((l_val - m_val) ** 2 + (s_val - (l_val + m_val) / 2.0) ** 2)
 
-    opponent = cv2.normalize(opponent, None, 0, 255, cv2.NORM_MINMAX)
-    opponent_color = np.zeros_like(rgb)
+    opp_f = opponent.astype(np.float32)
+    opp_min = float(opp_f.min())
+    opp_max = float(opp_f.max())
+    if opp_max > opp_min:
+        opponent = (opp_f - opp_min) * (255.0 / (opp_max - opp_min))
+    else:
+        opponent = np.zeros_like(opp_f)
+    opponent_color = np.zeros((*bgr.shape[:2], 3), dtype=np.float32)
     if lms_channel == 0:
         opponent_color[:, :, 0] = np.where(opponent > 127, (opponent - 127) * 2, 0)
         opponent_color[:, :, 1] = np.where(opponent < 127, (127 - opponent) * 2, 0)

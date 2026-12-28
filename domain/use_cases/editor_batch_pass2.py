@@ -21,6 +21,8 @@ def apply_batch_pass2_spatial_lab(
     mean_amp: np.ndarray | None,
     global_l_mean: float,
     global_l_std: float,
+    sf_target_mean: float | None = None,
+    sf_target_rms: float | None = None,
 ) -> np.ndarray:
     """
     Batch editor pass 2: LAB / spatial-frequency adjustments, luminance/RMS mapping,
@@ -57,21 +59,31 @@ def apply_batch_pass2_spatial_lab(
                 new_f = mean_amp * np.exp(1j * phase)
                 L = np.real(np.fft.ifft2(np.fft.ifftshift(new_f)))
         elif sf_mode in (1, 2, 3, 4):
-            # Physical Butterworth SF filtering — delegate to editor_sf_physical
+            # Physical Butterworth SF filtering — keep BT.601 [0..255] stats
+            # isolated from CIE L* [0..100] global stats.
             _sf_mode_map = {1: "control", 2: "lowpass", 3: "highpass", 4: "bandpass"}
+            if sf_target_mean is None or sf_target_rms is None:
+                _lum_f64 = bgr.astype(np.float64) @ np.array(
+                    [0.114, 0.587, 0.299], dtype=np.float64
+                )
+                t_mean = float(np.mean(_lum_f64)) if sf_target_mean is None else sf_target_mean
+                t_rms = float(np.std(_lum_f64)) if sf_target_rms is None else sf_target_rms
+            else:
+                t_mean = sf_target_mean
+                t_rms = sf_target_rms
             sp = SFPhysicalParams.from_params_dict(
                 dict(
                     params,
                     sf_filter_mode=_sf_mode_map[sf_mode],
-                    sf_target_mean=global_l_mean,
-                    sf_target_rms=global_l_std,
+                    sf_target_mean=t_mean,
+                    sf_target_rms=t_rms,
                 )
             )
             # Apply physical SF to full BGR (preserves colour), then re-extract L for remaining pipeline
             bgr_sf = apply_sf_physical_bgr(
                 bgr, sp,
-                target_mean=global_l_mean,
-                target_rms=global_l_std,
+                target_mean=t_mean,
+                target_rms=t_rms,
             )
             lab_sf = cv2.cvtColor(bgr_sf, cv2.COLOR_BGR2Lab).astype(np.float32)
             L = lab_sf[:, :, 0] * (100.0 / 255.0)

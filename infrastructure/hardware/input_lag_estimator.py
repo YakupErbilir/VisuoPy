@@ -115,7 +115,8 @@ class InputLagEstimator:
         vsync: bool = True,
         dual_monitor: bool = False,
         high_refresh_rate: bool = False,
-        usb_polling_hz: int = 125
+        usb_polling_hz: int = 125,
+        refresh_rate_hz: float | None = None,
     ) -> float:
         """
         Estimate total system input lag in milliseconds.
@@ -156,9 +157,11 @@ class InputLagEstimator:
         else:
             total_lag += self.LATENCY_TABLE["gpu_driver_integrated"]
         
-        # VSync penalty
+        # VSync penalty (exact half-frame delay when refresh_rate_hz is provided)
         if vsync:
-            if high_refresh_rate:
+            if refresh_rate_hz is not None and float(refresh_rate_hz) > 0:
+                total_lag += 0.5 * (1000.0 / float(refresh_rate_hz))
+            elif high_refresh_rate:
                 # 120Hz = half the penalty
                 total_lag += self.LATENCY_TABLE["vsync_half_frame"] / 2
             else:

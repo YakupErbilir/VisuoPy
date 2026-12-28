@@ -12,6 +12,20 @@ from __future__ import annotations
 import math
 from typing import Literal
 
+import numpy as np
+
+
+def srgb_to_linear(srgb: float | np.ndarray) -> np.ndarray:
+    """Convert sRGB values in [0, 1] to linear light (IEC 61966-2-1 EOTF)."""
+    c = np.clip(np.asarray(srgb, dtype=np.float64), 0.0, 1.0)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def linear_to_srgb(linear: float | np.ndarray) -> np.ndarray:
+    """Convert linear light values in [0, 1] to sRGB (IEC 61966-2-1 OETF)."""
+    c = np.clip(np.asarray(linear, dtype=np.float64), 0.0, 1.0)
+    return np.where(c <= 0.0031308, 12.92 * c, 1.055 * (c ** (1.0 / 2.4)) - 0.055)
+
 def visual_angle_degrees(size_cm: float, distance_cm: float) -> float:
     """
     Calculate visual angle in degrees.
@@ -293,8 +307,8 @@ def michelson_contrast(lum_max: float, lum_min: float) -> float:
     Raises:
         ValueError: If both luminances are negative
     """
-    if lum_max < 0 and lum_min < 0:
-        raise ValueError("Luminance values cannot both be negative")
+    if lum_max < 0 or lum_min < 0:
+        raise ValueError("Luminance values cannot be negative")
     
     denominator = lum_max + lum_min
     
@@ -375,9 +389,11 @@ def gamma_linearization(value: float, gamma: float) -> float:
     """
     if value <= 0:
         return 0.0
+    if value > 1.0:
+        value = 1.0
     if gamma <= 0:
         raise ValueError(f"gamma must be positive, got {gamma}")
-    
+
     return value ** (1.0 / gamma)
 
 def generate_gamma_lut(
@@ -441,27 +457,33 @@ def achievable_contrast_with_ambient(
     This reduces achievable contrast.
     
     Formula:
-        effective_black = ambient_lux * reflection_factor / π
-        achievable = (Lmax - Leff_black) / (Lmax + Leff_black)
-    
+        ambient_nits = ambient_lux * reflection_factor / π
+        effective_black = ambient_nits
+        effective_white = screen_max_nits + ambient_nits
+        achievable = (effective_white - effective_black) / (effective_white + effective_black)
+
     Args:
         screen_max_nits: Maximum screen luminance in cd/m² (nits)
         ambient_lux: Ambient illuminance in lux
         reflection_factor: Screen reflectance (default 5% for matte LCD)
-        
+
     Returns:
-        Estimated achievable Michelson contrast
+        Estimated achievable Michelson contrast in [0.0, 1.0]
     """
-    # Convert ambient lux to equivalent luminance contribution
-    # Simplified: lux * reflectance / π ≈ nits contribution
+    if screen_max_nits < 0:
+        raise ValueError(f"screen_max_nits must be non-negative, got {screen_max_nits}")
+    if ambient_lux < 0:
+        raise ValueError(f"ambient_lux must be non-negative, got {ambient_lux}")
+
     ambient_nits = ambient_lux * reflection_factor / math.pi
-    
     effective_black = ambient_nits
-    
-    if screen_max_nits + effective_black == 0:
+    effective_white = screen_max_nits + ambient_nits
+
+    denom = effective_white + effective_black
+    if denom <= 0:
         return 0.0
-    
-    return (screen_max_nits - effective_black) / (screen_max_nits + effective_black)
+
+    return (effective_white - effective_black) / denom
 
 def is_57cm_rule_applicable(distance_cm: float, tolerance_cm: float = 1.5) -> bool:
     """
@@ -498,6 +520,8 @@ def estimate_cm_per_degree(distance_cm: float) -> float:
     return distance_cm * math.pi / 180.0
 
 __all__ = [
+    "srgb_to_linear",
+    "linear_to_srgb",
     "visual_angle_degrees",
     "pixels_per_degree",
     "eccentricity_degrees",

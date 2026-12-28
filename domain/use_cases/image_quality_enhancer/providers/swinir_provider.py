@@ -64,7 +64,7 @@ class SwinIrProvider(IqeProviderBase):
         device = pick_torch_device(None)
         try:
             model = torch.jit.load(str(ckpt), map_location=device)
-            model.to(device)
+            model.to(device=device, dtype=torch.float32)
             model.eval()
             self._jit_bundle = (torch, model, device)
             return

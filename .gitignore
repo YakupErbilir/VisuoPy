@@ -58,6 +58,7 @@ tmp/
 .cache/
 *.log
 *.tmp
+graphify-out/
 
 # OS
 .DS_Store
@@ -79,3 +80,9 @@ coverage.xml
 
 # Jupyter
 .ipynb_checkpoints
+
+# Next-gen UI (Tauri v2 + React)
+ui/node_modules/
+ui/dist/
+ui/src-tauri/target/
+ui/src-tauri/gen/

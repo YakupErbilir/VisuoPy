@@ -17,8 +17,15 @@ _FORMAT_TO_EXT = {
 }
 
 def clean_resize_format(fmt: str | None) -> str:
-    """Normalize UI format string to PIL `format=` name (e.g. JPEG)."""
-    return fmt.upper().lstrip(".") if fmt else "JPEG"
+    """Normalize UI format string to PIL `format=` name (e.g. JPEG, TIFF)."""
+    if not fmt:
+        return "JPEG"
+    s = fmt.strip().upper().lstrip(".")
+    if s == "JPG":
+        return "JPEG"
+    if s == "TIF":
+        return "TIFF"
+    return s
 
 def extension_for_output_format(fmt_clean: str) -> str:
     """File extension for saved image when using `fmt_clean` as PIL format."""
@@ -57,8 +64,8 @@ def transform_and_resize_pil(
         target_w = max(1, int(round(iw * ratio / 100.0)))
         target_h = max(1, int(round(ih * ratio / 100.0)))
     else:
-        target_w = width
-        target_h = height
+        target_w = max(1, int(width))
+        target_h = max(1, int(height))
 
     resample = Image.Resampling.LANCZOS
     if resize_method == "crop":
@@ -74,18 +81,21 @@ def should_convert_to_rgb_for_jpeg(img_mode: str, fmt_clean: str) -> bool:
 
 
 def ensure_saveable_mode(img: Image.Image, fmt_clean: str) -> Image.Image:
-    """Convert image to a mode the target format can save, if necessary."""
+    """Convert image to a mode the target format can save, flattening alpha onto white for opaque formats."""
     mode = img.mode
-    if fmt_clean == "JPEG":
-        if mode in ("RGBA", "P", "LA", "PA"):
-            return img.convert("RGB")
-        if mode == "CMYK":
+    has_transparency = mode in ("RGBA", "LA", "PA") or (
+        mode == "P" and "transparency" in img.info
+    )
+    if fmt_clean in ("JPEG", "BMP"):
+        if has_transparency:
+            rgba = img.convert("RGBA")
+            flat = Image.new("RGB", rgba.size, (255, 255, 255))
+            flat.paste(rgba, mask=rgba.split()[3])
+            return flat
+        if mode in ("P", "CMYK", "YCbCr"):
             return img.convert("RGB")
     elif fmt_clean == "PNG":
         if mode in ("CMYK", "YCbCr"):
-            return img.convert("RGB")
-    elif fmt_clean == "BMP":
-        if mode in ("RGBA", "LA", "P", "CMYK", "YCbCr"):
             return img.convert("RGB")
     elif fmt_clean == "WEBP":
         if mode in ("P", "CMYK", "YCbCr"):

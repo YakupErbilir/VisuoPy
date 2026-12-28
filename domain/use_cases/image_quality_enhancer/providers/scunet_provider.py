@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 from pathlib import Path
 from typing import Any
 
@@ -55,12 +56,12 @@ class ScuNetProvider(IqeProviderBase):
 
             ensure_basicsr_torchvision_shim()
             # basicsr class names differ by version; probe conservatively.
-            from basicsr.archs.scunet_arch import SCUNet as _SCUNet  # type: ignore
+            _SCUNet = getattr(importlib.import_module("basicsr.archs.scunet_arch"), "SCUNet")
 
             model = _SCUNet(in_nc=3, config=[4] * 7, dim=64)
         except Exception:
             try:
-                from basicsr.archs.scunet_arch import SCUNet as _SCUNet  # type: ignore
+                _SCUNet = getattr(importlib.import_module("basicsr.archs.scunet_arch"), "SCUNet")
 
                 model = _SCUNet(in_nc=3, dim=64)
             except Exception as e:
@@ -83,7 +84,7 @@ class ScuNetProvider(IqeProviderBase):
                         nk = nk[7:]
                     cleaned[nk] = v
                 model.load_state_dict(cleaned, strict=False)
-            model.to(device)
+            model.to(device=device, dtype=torch.float32)
             model.eval()
             self._torch_bundle = (torch, model, str(ckpt), device)
             return self._torch_bundle

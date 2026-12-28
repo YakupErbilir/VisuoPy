@@ -68,6 +68,11 @@ def prepare_renamer_rule_states(
             rule_states.append({"tip": "text", "deger": val})
     return rule_states, None
 
+def _sanitize_filename_stem(body: str, fallback: str) -> str:
+    safe = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", body or "").strip(" .")
+    return safe or fallback
+
+
 def compute_rename_pairs(
     files: List[Path],
     rule_states: list,
@@ -88,7 +93,8 @@ def compute_rename_pairs(
                 state["sayac"] += 1
             elif state["tip"] == "regex":
                 parts.append(state["pattern"].sub(state["replacement"], f.stem))
-        body = separator.join(p for p in parts if p)
+        raw_body = separator.join(p for p in parts if p)
+        body = _sanitize_filename_stem(raw_body, f.stem)
         new_name = body + f.suffix
         pairs.append((f, f.parent / new_name))
     return pairs

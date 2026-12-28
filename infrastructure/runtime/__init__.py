@@ -1,4 +1,1 @@
-from .worker_runner import WorkerRunner
-
-__all__ = ["WorkerRunner"]
-
+﻿"""Runtime utilities (Qt-free)."""

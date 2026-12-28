@@ -64,7 +64,7 @@ class FftFormerProvider(IqeProviderBase):
         try:
             self._torch_device = pick_torch_device(None)
             scripted = torch.jit.load(str(ckpt), map_location=self._torch_device)
-            scripted.to(self._torch_device)
+            scripted.to(device=self._torch_device, dtype=torch.float32)
             scripted.eval()
             self._torch_model = scripted
             return

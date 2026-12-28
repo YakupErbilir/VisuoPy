@@ -25,10 +25,9 @@ def _edge_ramp(length: int, feather: int) -> np.ndarray:
     f = min(feather, max(1, length // 2))
     ramp = np.ones((length,), dtype=np.float32)
     if f > 0:
-        up = np.linspace(0.0, 1.0, f, endpoint=False, dtype=np.float32)
-        dn = np.linspace(1.0, 0.0, f, endpoint=False, dtype=np.float32)
+        up = np.linspace(1.0 / (f + 1), 1.0, f, dtype=np.float32)
         ramp[:f] = np.minimum(ramp[:f], up)
-        ramp[-f:] = np.minimum(ramp[-f:], dn[::-1])
+        ramp[-f:] = np.minimum(ramp[-f:], up[::-1])
     return ramp
 
 def _tile_weight(
@@ -53,6 +52,16 @@ def _tile_weight(
         wy[-feather:] = 1.0
     return np.outer(wy, wx).astype(np.float32)
 
+def _tile_starts(dim: int, tile: int, stride: int) -> list[int]:
+    if dim <= tile:
+        return [0]
+    starts = list(range(0, dim - tile, stride))
+    last = dim - tile
+    if not starts or starts[-1] != last:
+        starts.append(last)
+    return starts
+
+
 def tiled_enhance(
     pil_img: Image.Image,
     *,
@@ -68,14 +77,8 @@ def tiled_enhance(
         return enhancer(pil_img)
 
     stride = max(16, t - ov)
-    xs = list(range(0, max(1, w), stride))
-    ys = list(range(0, max(1, h), stride))
-    if xs[-1] + t < w:
-        xs.append(max(0, w - t))
-    if ys[-1] + t < h:
-        ys.append(max(0, h - t))
-    xs = sorted(set(xs))
-    ys = sorted(set(ys))
+    xs = _tile_starts(w, t, stride)
+    ys = _tile_starts(h, t, stride)
 
     # Probe scale from first tile.
     x0, y0 = xs[0], ys[0]
@@ -92,8 +95,11 @@ def tiled_enhance(
     for yy in ys:
         for xx in xs:
             x1, y1 = min(w, xx + t), min(h, yy + t)
-            crop = pil_img.crop((xx, yy, x1, y1))
-            out = enhancer(crop)
+            if xx == x0 and yy == y0:
+                out = o0
+            else:
+                crop = pil_img.crop((xx, yy, x1, y1))
+                out = enhancer(crop)
             arr = np.asarray(out.convert("RGB"), dtype=np.float32)
             h2, w2 = arr.shape[:2]
             ox0, oy0 = xx * sx, yy * sy
@@ -112,6 +118,6 @@ def tiled_enhance(
             wsum[oy0:oy1, ox0:ox1] += mask
 
     wsum = np.maximum(wsum, 1e-6)
-    out_arr = (acc / wsum[..., None]).clip(0.0, 255.0).astype(np.uint8)
+    out_arr = np.rint(acc / wsum[..., None]).clip(0.0, 255.0).astype(np.uint8)
     return Image.fromarray(out_arr, mode="RGB")
 

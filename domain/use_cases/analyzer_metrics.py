@@ -110,25 +110,34 @@ def compute_sf_slope(
         and the response properties of cortical cells. JOSA A, 4(12), 2379-2394.
     Ruderman, D. L. (1994). The statistics of natural images. Network, 5(4), 517-548.
     """
-    H, W = gray.shape
-    f2d = np.fft.fftshift(np.fft.fft2(gray))
-    amp = np.abs(f2d)
-    cy, cx = H // 2, W // 2
-
-    # Create radial distance matrix
-    y_idx, x_idx = np.indices((H, W))
-    r = np.sqrt((x_idx - cx) ** 2 + (y_idx - cy) ** 2).astype(np.float32)
-
-    max_r = min(cx, cy)
-    nyquist = max_r
-
-    if max_r < 2:
+    gray_f = np.asarray(gray, dtype=np.float64)
+    H, W = gray_f.shape
+    if min(H, W) < 4:
         return float("nan")
 
-    # Log-spaced bins for uniform sampling in log-frequency space
-    # Following Field (1987): ~4 bins per octave
-    n_bins = max(10, int(np.log2(max_r)) * 4)
-    log_bins = np.logspace(0, np.log10(max_r), n_bins)
+    # Remove DC mean and apply separable 2D Hann window to suppress spectral leakage
+    gray_zm = gray_f - float(np.mean(gray_f))
+    if float(np.std(gray_zm)) < 1e-12:
+        return float("nan")
+    win = np.outer(np.hanning(H), np.hanning(W))
+    gray_w = gray_zm * win
+
+    f2d = np.fft.fftshift(np.fft.fft2(gray_w))
+    amp = np.abs(f2d)
+
+    # Isotropic normalized Nyquist frequency grid [0..1 per axis]
+    fx = np.fft.fftshift(np.fft.fftfreq(W)) * 2.0
+    fy = np.fft.fftshift(np.fft.fftfreq(H)) * 2.0
+    FX, FY = np.meshgrid(fx, fy)
+    f_nyq = np.sqrt(FX ** 2 + FY ** 2)
+
+    max_nyq = 1.0
+    min_r_px = max(1, min(H, W) // 2)
+    f_min = max(1.0 / float(min_r_px), 1e-3)
+
+    # Log-spaced bins across normalized Nyquist range (~4 bins per octave)
+    n_bins = max(10, int(np.log2(max(min_r_px, 2))) * 4)
+    log_bins = np.logspace(np.log10(f_min), np.log10(max_nyq), n_bins)
 
     mean_amps = []
     bin_centers = []
@@ -136,90 +145,67 @@ def compute_sf_slope(
 
     for i in range(len(log_bins) - 1):
         r_low, r_high = log_bins[i], log_bins[i + 1]
-        mask = (r >= r_low) & (r < r_high)
-        pixel_count = mask.sum()
+        mask = (f_nyq >= r_low) & (f_nyq < r_high)
+        pixel_count = int(mask.sum())
 
         if pixel_count >= min_pixels_per_bin:
-            mean_amps.append(amp[mask].mean())
-            # Geometric mean of bin edges for center frequency
-            bin_centers.append(np.sqrt(r_low * r_high))
-            bin_weights.append(pixel_count)
+            bin_mean = float(amp[mask].mean())
+            if bin_mean > 1e-12:
+                mean_amps.append(bin_mean)
+                # Geometric mean of bin edges for center frequency
+                bin_centers.append(np.sqrt(r_low * r_high))
+                bin_weights.append(pixel_count)
 
     if len(mean_amps) < 5:
         return float("nan")
 
-    mean_amps = np.array(mean_amps)
-    bin_centers = np.array(bin_centers)
-    bin_weights = np.array(bin_weights)
+    mean_amps_arr = np.asarray(mean_amps, dtype=np.float64)
+    bin_centers_arr = np.asarray(bin_centers, dtype=np.float64)
+    bin_weights_arr = np.asarray(bin_weights, dtype=np.float64)
 
     # Filter to specified normalized frequency range
     f_low, f_high = fit_range_nyquist
-    valid_mask = (bin_centers >= f_low * nyquist) & (bin_centers <= f_high * nyquist)
+    valid_mask = (bin_centers_arr >= f_low) & (bin_centers_arr <= f_high)
 
-    if valid_mask.sum() < 5:
+    if int(valid_mask.sum()) < 5:
         return float("nan")
 
-    mean_amps = mean_amps[valid_mask]
-    bin_centers = bin_centers[valid_mask]
-    bin_weights = bin_weights[valid_mask]
+    mean_amps_arr = mean_amps_arr[valid_mask]
+    bin_centers_arr = bin_centers_arr[valid_mask]
+    bin_weights_arr = bin_weights_arr[valid_mask]
 
     # Weighted regression accounting for heteroscedasticity
-    # Higher weight for bins with more pixels (lower variance)
-    log_freqs = np.log10(bin_centers)
-    log_amps = np.log10(mean_amps)
+    log_freqs = np.log10(bin_centers_arr)
+    log_amps = np.log10(mean_amps_arr)
 
-    # Weighted least squares
-    weights = bin_weights / bin_weights.sum()
-    w_mean_x = np.average(log_freqs, weights=weights)
-    w_mean_y = np.average(log_amps, weights=weights)
+    weights = bin_weights_arr / bin_weights_arr.sum()
+    w_mean_x = float(np.average(log_freqs, weights=weights))
+    w_mean_y = float(np.average(log_amps, weights=weights))
 
-    numerator = np.sum(weights * (log_freqs - w_mean_x) * (log_amps - w_mean_y))
-    denominator = np.sum(weights * (log_freqs - w_mean_x) ** 2)
+    numerator = float(np.sum(weights * (log_freqs - w_mean_x) * (log_amps - w_mean_y)))
+    denominator = float(np.sum(weights * (log_freqs - w_mean_x) ** 2))
 
     if denominator < 1e-12:
         return float("nan")
 
-    slope = numerator / denominator
-    return float(slope)
+    return float(numerator / denominator)
 
 def _compute_blur_metric_normalized(
     gray: np.ndarray,
     image_ppd: float = 30.0,
 ) -> dict[str, float]:
     """
-    Resolution-independent blur metric using normalized Laplacian.
+    Normalized-Laplacian heuristic sharpness index with local contrast-gain control.
 
-    Implements contrast-gain control via local adaptation for perceptually-
-    calibrated blur detection. Thresholds based on approximate JND estimates
-    from blur discrimination literature.
-
-    Parameters
-    ----------
-    gray : np.ndarray
-        Grayscale image [0-255] or [0-1].
-    image_ppd : float
-        Image resolution in pixels per degree. Default 30 ppd is typical
-        for vision science experiments.
-
-    Returns
-    -------
-    dict[str, float]
-        - Blur_Score_Normalized: Normalized blur response (higher = sharper)
-        - Blur_Quality_Category: Categorical assessment
-        - Blur_JND_Estimate: Estimated JNDs from optimal sharpness
-
-    References
-    ----------
-    Watson, A. B., & Ahumada, A. J. (2011). Blur clarified: A review and
-        synthesis of blur discrimination. Journal of Vision, 11(5), 9.
-    Elder, J., & Zucker, S. (1998). Local scale control for edge detection
-        and blur estimation. IEEE TPAMI, 20(7), 699-716.
+    Returns a resolution-scaled sharpness score, a heuristic quality category,
+    and an uncalibrated heuristic distance indicator (``Blur_JND_Estimate``,
+    retained for column compatibility — not a psychophysically measured JND).
     """
-    # Ensure uint8 range for consistent processing
-    if gray.max() <= 1.0:
-        gray_u8 = (gray * 255).astype(np.uint8)
+    # Scale float [0, 1] inputs only; preserve dark uint8 images (e.g. max == 1)
+    if np.issubdtype(gray.dtype, np.floating) and float(np.max(gray)) <= 1.0:
+        gray_u8 = np.clip(gray * 255.0, 0.0, 255.0).astype(np.uint8)
     else:
-        gray_u8 = gray.astype(np.uint8)
+        gray_u8 = np.clip(gray, 0, 255).astype(np.uint8)
 
     # Normalize to standard resolution (30 ppd is common in vision science)
     standard_ppd = 30.0
@@ -227,19 +213,19 @@ def _compute_blur_metric_normalized(
 
     # Resize if resolution differs significantly (>20%)
     if abs(scale_factor - 1.0) > 0.2:
-        new_h = int(gray_u8.shape[0] / scale_factor)
-        new_w = int(gray_u8.shape[1] / scale_factor)
+        new_h = max(1, int(gray_u8.shape[0] / scale_factor))
+        new_w = max(1, int(gray_u8.shape[1] / scale_factor))
         gray_norm = cv2.resize(gray_u8, (new_w, new_h), interpolation=cv2.INTER_AREA)
     else:
         gray_norm = gray_u8.copy()
 
+    gray_f = gray_norm.astype(np.float64)
     # Laplacian response
-    lap = cv2.Laplacian(gray_norm, cv2.CV_64F)
+    lap = cv2.Laplacian(gray_f, cv2.CV_64F)
 
-    # Local normalization by local contrast (gain control)
-    # 15x15 window for local adaptation
-    local_mean = cv2.blur(gray_norm.astype(np.float64), (15, 15))
-    local_var = cv2.blur((gray_norm.astype(np.float64) - local_mean) ** 2, (15, 15))
+    # Local normalization by local contrast (gain control, 15x15 window)
+    local_mean = cv2.blur(gray_f, (15, 15))
+    local_var = np.maximum(0.0, cv2.blur((gray_f - local_mean) ** 2, (15, 15)))
     local_std = np.sqrt(local_var) + 1e-6
 
     # Normalized blur response (resolution invariant)
@@ -310,13 +296,20 @@ def itti_koch_saliency_numpy(
     # Intensity channel (I)
     intensity = (r + g + b) / 3.0
 
-    # Physiologically-correct opponent color channels (Itti et al., 1998)
-    # R = r - (g + b)/2, G = g - (r + b)/2, B = b - (r + g)/2
-    # Y = (r + g)/2 - |r - g|/2 - b
-    R = r - (g + b) / 2.0
-    G = g - (r + b) / 2.0
-    B = b - (r + g) / 2.0
-    Y = (r + g) / 2.0 - np.abs(r - g) / 2.0 - b
+    # Itti, Koch & Niebur (1998) opponent color channels:
+    # decoupled from low-luminance regions (< 10% max intensity) and normalized by I.
+    max_i = float(np.max(intensity))
+    lum_mask = intensity > (0.1 * max_i) if max_i > 1e-9 else np.zeros_like(intensity, dtype=bool)
+    i_safe = np.where(lum_mask, intensity, 1.0)
+
+    R = np.where(lum_mask, np.maximum(0.0, (r - (g + b) / 2.0) / i_safe), 0.0)
+    G = np.where(lum_mask, np.maximum(0.0, (g - (r + b) / 2.0) / i_safe), 0.0)
+    B = np.where(lum_mask, np.maximum(0.0, (b - (r + g) / 2.0) / i_safe), 0.0)
+    Y = np.where(
+        lum_mask,
+        np.maximum(0.0, ((r + g) / 2.0 - np.abs(r - g) / 2.0 - b) / i_safe),
+        0.0,
+    )
 
     # Red-green and blue-yellow double-opponency channels
     rg = R - G
@@ -689,9 +682,21 @@ def compute_numpy_metrics(
         row["Spatial_Frequency_Slope"] = round(compute_sf_slope(gray), 6)
 
     if "hue_sat" in metrics:
-        hsv = cv2.cvtColor(rgb_uint8, cv2.COLOR_RGB2HSV).astype(np.float32)
-        row["Hue_Mean"] = round(float(np.mean(hsv[:, :, 0])), 4)
-        row["Hue_Std"] = round(float(np.std(hsv[:, :, 0])), 4)
+        hsv = cv2.cvtColor(rgb_uint8, cv2.COLOR_RGB2HSV).astype(np.float64)
+        chroma_mask = (hsv[:, :, 1] >= 20.0) & (hsv[:, :, 2] >= 20.0)
+        hue_vals = hsv[:, :, 0][chroma_mask] if np.any(chroma_mask) else hsv[:, :, 0].ravel()
+        # Circular statistics (Mardia & Jupp) on OpenCV Hue domain [0, 180)
+        theta = hue_vals * (2.0 * np.pi / 180.0)
+        sin_m = float(np.mean(np.sin(theta)))
+        cos_m = float(np.mean(np.cos(theta)))
+        r_len = float(np.hypot(sin_m, cos_m))
+        mean_angle = float(np.arctan2(sin_m, cos_m) % (2.0 * np.pi))
+        mean_h = mean_angle * (180.0 / (2.0 * np.pi))
+        std_h = float(np.sqrt(max(0.0, -2.0 * np.log(max(r_len, 1e-12))))) * (
+            180.0 / (2.0 * np.pi)
+        )
+        row["Hue_Mean"] = round(mean_h, 4)
+        row["Hue_Std"] = round(std_h, 4)
         row["Saturation_Mean"] = round(float(np.mean(hsv[:, :, 1])) / 255.0, 4)
 
     if "color_variance" in metrics:
@@ -847,18 +852,23 @@ def compute_numpy_metrics(
     if "color_harmony" in metrics:
         try:
             hsv = cv2.cvtColor(rgb_uint8, cv2.COLOR_RGB2HSV)
-            hue_vals = hsv[:, :, 0].flatten()
+            hue_all = hsv[:, :, 0].astype(np.float32)
+            chroma_mask = (hsv[:, :, 1] >= 20) & (hsv[:, :, 2] >= 20)
+            hue_vals = hue_all[chroma_mask] if np.any(chroma_mask) else hue_all.ravel()
             main_hue = float(stats.mode(hue_vals, keepdims=True)[0][0])
-            comp_hue = (main_hue + 90) % 180
-            ana_low = (main_hue - 15) % 180
-            ana_high = (main_hue + 15) % 180
+            comp_hue = (main_hue + 90.0) % 180.0
+
+            def _circ_hue_dist(a: np.ndarray, b: float) -> np.ndarray:
+                d = np.abs(a - b)
+                return np.minimum(d, 180.0 - d)
+
             row["Harmony_Complementary_Score"] = round(
-                float(np.sum(np.abs(hue_vals - comp_hue) < 15) / len(hue_vals)), 4)
+                float(np.mean(_circ_hue_dist(hue_vals, comp_hue) < 15.0)), 4
+            )
             row["Harmony_Analogous_Score"] = round(
-                float(np.sum(
-                    (hue_vals >= ana_low) & (hue_vals <= ana_high)
-                ) / len(hue_vals)), 4)
-            row["Dominant_Hue_Angle"] = round(main_hue * 2, 1)
+                float(np.mean(_circ_hue_dist(hue_vals, main_hue) < 15.0)), 4
+            )
+            row["Dominant_Hue_Angle"] = round(main_hue * 2.0, 1)
         except Exception as e:
             _logger.warning("Color harmony metric failed: %s", e)
 
@@ -869,11 +879,12 @@ def compute_numpy_metrics(
             row["Chroma_Mean"] = round(float(np.mean(chroma)), 4)
             row["Chroma_Std"] = round(float(np.std(chroma)), 4)
             row["Chroma_Skewness"] = round(float(stats.skew(chroma.flatten())), 4)
-            hue_hist = cv2.calcHist([hsv], [0], None, [8], [0, 180])
+            hue_hist = cv2.calcHist([hsv], [0], None, [8], [0, 180]).astype(np.float64)
+            probs = hue_hist / (float(hue_hist.sum()) + 1e-12)
+            probs = probs[probs > 0.0]
             row["Hue_Distribution_Entropy"] = round(
-                float(-np.sum(
-                    hue_hist / hsv.size *
-                    np.log2(hue_hist / hsv.size + 1e-9))), 4)
+                float(-np.sum(probs * np.log2(probs))), 4
+            )
         except Exception as e:
             _logger.warning("Chroma distribution metric failed: %s", e)
 
@@ -890,16 +901,21 @@ def compute_numpy_metrics(
 
     if "fft_spectrum" in metrics:
         try:
-            f_shift = np.fft.fftshift(np.fft.fft2(gray.astype(np.float32)))
+            gray_zm = gray.astype(np.float64) - float(np.mean(gray))
+            f_shift = np.fft.fftshift(np.fft.fft2(gray_zm))
             magnitude = np.abs(f_shift)
             cy, cx = H // 2, W // 2
-            r20 = magnitude[cy - 20:cy + 20, cx - 20:cx + 20]
-            row["FFT_Low_Freq_Energy"] = round(float(np.mean(r20)), 4)
-            high_sum = float(magnitude.sum()) - float(r20.sum())
-            row["FFT_High_Freq_Energy"] = round(
-                high_sum / max(magnitude.size - r20.size, 1), 4)
-            row["FFT_Low_Freq_Ratio"] = round(
-                float(r20.sum()) / (float(magnitude.sum()) + 1e-9), 4)
+            y_idx, x_idx = np.indices((H, W))
+            r_cut = max(1.0, 0.1 * float(min(H, W)))
+            low_mask = ((x_idx - cx) ** 2 + (y_idx - cy) ** 2) <= (r_cut ** 2)
+            low_sum = float(magnitude[low_mask].sum())
+            total_sum = float(magnitude.sum())
+            high_sum = max(0.0, total_sum - low_sum)
+            low_count = max(int(low_mask.sum()), 1)
+            high_count = max(int(magnitude.size - low_mask.sum()), 1)
+            row["FFT_Low_Freq_Energy"] = round(low_sum / low_count, 4)
+            row["FFT_High_Freq_Energy"] = round(high_sum / high_count, 4)
+            row["FFT_Low_Freq_Ratio"] = round(low_sum / (total_sum + 1e-12), 4)
         except Exception as e:
             _logger.warning("FFT spectrum metric failed: %s", e)
 

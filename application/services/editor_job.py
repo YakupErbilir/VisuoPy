@@ -1,10 +1,9 @@
 """
-Editor pipeline IO boundary (invoked from EditorWorker thread).
+Editor pipeline IO boundary (UI-agnostic — zero Qt dependencies).
 
-Keeps filesystem decode/encode behind a small application-facing API so workers
-depend on domain IO helpers rather than scattering cv2.imdecode/imencode calls.
-
-Preview BGR→QImage lives here (Qt types must not leak into `domain/`).
+Keeps filesystem decode/encode and preview byte serialization behind a small
+application-facing API so any frontend (PySide6, FastAPI/Tauri, Electron,
+Flutter) can consume previews directly.
 """
 
 from __future__ import annotations
@@ -13,25 +12,33 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PySide6.QtGui import QImage
 
 from domain.use_cases.editor_io import decode_bgr_from_path, encode_bgr_to_path
 
-def bgr_to_preview_qimage(bgr: np.ndarray) -> QImage:
-    """
-    Convert BGR ``uint8`` (H, W, 3) to ``Format_RGB888`` ``QImage``.
 
-    Uses ``QImage.copy()`` so the buffer is owned by Qt (safe across thread handoff).
+def bgr_to_rgb_bytes(bgr: np.ndarray) -> tuple[bytes, int, int, int]:
+    """
+    Convert BGR ``uint8`` (H, W, 3) to contiguous RGB bytes.
+
+    Returns ``(rgb_bytes, width, height, bytes_per_line)``.
     """
     rgb = np.ascontiguousarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
     h, w, ch = rgb.shape
     bytes_per_line = ch * w
-    return QImage(
-        rgb.data, w, h, bytes_per_line, QImage.Format.Format_RGB888
-    ).copy()
+    return rgb.tobytes(), w, h, bytes_per_line
+
+
+def bgr_to_preview_bytes(bgr: np.ndarray, ext: str = ".png") -> bytes:
+    """Encode BGR image to PNG/WebP/JPEG bytes suitable for HTTP/IPC sidecar transport."""
+    suffix = ext if ext.startswith(".") else f".{ext}"
+    ok, buf = cv2.imencode(suffix, bgr)
+    if not ok:
+        raise ValueError(f"Failed to encode preview image as {suffix}")
+    return buf.tobytes()
+
 
 class EditorImageBridge:
-    """Load/save helpers for the editor preview and batch pipelines."""
+    """UI-agnostic load/save/preview helpers for editor pipelines."""
 
     @staticmethod
     def load_bgr(path: Path) -> np.ndarray | None:
@@ -42,6 +49,11 @@ class EditorImageBridge:
         return encode_bgr_to_path(bgr, out_path)
 
     @staticmethod
-    def to_preview_qimage(bgr: np.ndarray) -> QImage:
-        """Same as :func:`bgr_to_preview_qimage`."""
-        return bgr_to_preview_qimage(bgr)
+    def to_rgb_bytes(bgr: np.ndarray) -> tuple[bytes, int, int, int]:
+        """Same as :func:`bgr_to_rgb_bytes`."""
+        return bgr_to_rgb_bytes(bgr)
+
+    @staticmethod
+    def to_preview_bytes(bgr: np.ndarray, ext: str = ".png") -> bytes:
+        """Same as :func:`bgr_to_preview_bytes`."""
+        return bgr_to_preview_bytes(bgr, ext=ext)

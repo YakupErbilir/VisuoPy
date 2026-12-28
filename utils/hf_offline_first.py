@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -19,6 +20,13 @@ from utils.config_manager import resolve_hf_cache_dir
 T = TypeVar("T")
 
 _HF_LOG = logging.getLogger("YERB.hf")
+
+def _sync_hf_hub_offline_flag(enabled: bool) -> None:
+    """Keep huggingface_hub's module-level HF_HUB_OFFLINE constant in sync if loaded."""
+    constants_mod = sys.modules.get("huggingface_hub.constants")
+    if constants_mod is not None and hasattr(constants_mod, "HF_HUB_OFFLINE"):
+        setattr(constants_mod, "HF_HUB_OFFLINE", enabled)
+
 
 def enforce_offline_mode() -> None:
     """
@@ -29,6 +37,7 @@ def enforce_offline_mode() -> None:
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["HF_DATASETS_OFFLINE"] = "1"
+    _sync_hf_hub_offline_flag(True)
     _HF_LOG.debug("HF offline mode: ON")
 
 def lift_offline_mode() -> None:
@@ -38,6 +47,7 @@ def lift_offline_mode() -> None:
     """
     for key in ("TRANSFORMERS_OFFLINE", "HF_HUB_OFFLINE", "HF_DATASETS_OFFLINE"):
         os.environ.pop(key, None)
+    _sync_hf_hub_offline_flag(False)
     _HF_LOG.debug("HF offline mode: LIFTED for download")
 
 def should_retry_hf_online(exc: BaseException) -> bool:
@@ -46,17 +56,23 @@ def should_retry_hf_online(exc: BaseException) -> bool:
     hub download may fix it. False for auth, rate limit, or invalid repo.
     """
     try:
-        from huggingface_hub.errors import LocalEntryNotFound
+        from huggingface_hub import errors as hf_errors
 
-        if isinstance(exc, LocalEntryNotFound):
-            return True
+        for cls_name in ("LocalEntryNotFoundError", "LocalEntryNotFound"):
+            err_cls = getattr(hf_errors, cls_name, None)
+            if err_cls is not None and isinstance(exc, err_cls):
+                return True
     except ImportError:
         pass
     # Newer hub / transformers may wrap or use OSError
     if isinstance(exc, OSError) and getattr(exc, "errno", None) in (2, 20):
         return True
     msg = (str(exc) or "").lower()
-    if "local entry not found" in msg or "cannot find the requested files" in msg:
+    if (
+        "local entry not found" in msg
+        or "cannot find the requested files" in msg
+        or "cannot find an appropriate cached snapshot folder" in msg
+    ):
         return True
     if "no such file" in msg and "snapshot" in msg:
         return True
@@ -188,7 +204,14 @@ def snapshot_download_offline_first(
             type(e).__name__,
             e,
         )
-        return str(snapshot_download(repo_id=repo_id, cache_dir=root_s, **kwargs))
+        return str(
+            snapshot_download(
+                repo_id=repo_id,
+                cache_dir=root_s,
+                local_files_only=False,
+                **kwargs,
+            )
+        )
 
     _HF_LOG.info(
         "HF snapshot local hit: repo=%s (%s) path=%s",

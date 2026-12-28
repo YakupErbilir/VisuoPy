@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import logging
 import re
 from pathlib import Path
@@ -26,15 +27,13 @@ def ensure_basicsr_torchvision_shim() -> None:
 def import_restormer_class():
     ensure_basicsr_torchvision_shim()
     try:
-        from basicsr.archs.restormer_arch import Restormer as _R
-
-        return _R
+        mod = importlib.import_module("basicsr.archs.restormer_arch")
+        return getattr(mod, "Restormer")
     except Exception as e:
         _logger.debug("Restormer import path 1 failed: %s", e)
     try:
-        from basicsr.models.archs.restormer_arch import Restormer as _R
-
-        return _R
+        mod = importlib.import_module("basicsr.models.archs.restormer_arch")
+        return getattr(mod, "Restormer")
     except Exception as e:
         _logger.debug("Restormer import path 2 failed: %s", e)
         return None
@@ -42,15 +41,13 @@ def import_restormer_class():
 def import_swinir_class():
     ensure_basicsr_torchvision_shim()
     try:
-        from basicsr.archs.swinir_arch import SwinIR as _S
-
-        return _S
+        mod = importlib.import_module("basicsr.archs.swinir_arch")
+        return getattr(mod, "SwinIR")
     except Exception as e:
         _logger.debug("SwinIR import path 1 failed: %s", e)
     try:
-        from basicsr.models.archs.swinir_arch import SwinIR as _S
-
-        return _S
+        mod = importlib.import_module("basicsr.models.archs.swinir_arch")
+        return getattr(mod, "SwinIR")
     except Exception as e:
         _logger.debug("SwinIR import path 2 failed: %s", e)
         return None
@@ -99,7 +96,7 @@ def load_restormer_bundle_from_path(ckpt: Path) -> tuple[Any, Any, str] | None:
                     nk = nk[7:]
                 cleaned[nk] = v
             model.load_state_dict(cleaned, strict=False)
-        model.to(device)
+        model.to(device=device, dtype=torch.float32)
         model.eval()
         return (torch, model, device)
     except Exception:
@@ -189,7 +186,7 @@ def load_swinir_bundle_from_path(ckpt: Path) -> tuple[Any, Any, str, int] | None
                     nk = nk[7:]
                 cleaned[nk] = v
             model.load_state_dict(cleaned, strict=False)
-        model.to(device)
+        model.to(device=device, dtype=torch.float32)
         model.eval()
         return (torch, model, device, win)
     except Exception:

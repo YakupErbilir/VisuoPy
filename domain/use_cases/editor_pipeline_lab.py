@@ -27,13 +27,29 @@ def apply_pipeline_sf(bgr: np.ndarray, fparams: dict) -> np.ndarray:
     """
     from domain.use_cases.editor_sf_physical import SFPhysicalParams, apply_sf_physical_bgr
 
-    mode = fparams.get("mode", "")
+    raw_mode = fparams.get("mode", "")
+    _int_mode_map = {0: "control", 1: "lowpass", 2: "highpass", 3: "bandpass"}
+    if isinstance(raw_mode, int) and not isinstance(raw_mode, bool):
+        mode = _int_mode_map.get(raw_mode, "")
+    else:
+        mode = str(raw_mode or "").lower().strip()
     if mode in ("control", "lowpass", "highpass", "bandpass"):
         # Physical mode: need batch stats → use image-level stats as fallback for preview
         lum_f64 = bgr.astype(np.float64) @ np.array([0.114, 0.587, 0.299], dtype=np.float64)
         target_mean = float(np.mean(lum_f64))
         target_rms = float(np.std(lum_f64))
-        sp = SFPhysicalParams.from_params_dict(dict(fparams, sf_filter_mode=mode))
+        mapped = dict(fparams, sf_filter_mode=mode)
+        for src_key, dst_key in (
+            ("screen_w_px", "sf_screen_w_px"),
+            ("screen_w_cm", "sf_screen_w_cm"),
+            ("view_dist_cm", "sf_view_dist_cm"),
+            ("cutoff_cpd", "sf_cutoff_cpd"),
+            ("cutoff_high_cpd", "sf_cutoff_high_cpd"),
+            ("order", "sf_order"),
+        ):
+            if src_key in fparams and dst_key not in mapped:
+                mapped[dst_key] = fparams[src_key]
+        sp = SFPhysicalParams.from_params_dict(mapped)
         return apply_sf_physical_bgr(bgr, sp, target_mean=target_mean, target_rms=target_rms)
 
     # Legacy slider path

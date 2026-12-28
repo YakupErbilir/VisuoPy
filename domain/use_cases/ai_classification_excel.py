@@ -42,11 +42,13 @@ def load_excel_label_map(
 
     mapping: dict[str, str] = {}
     for _, row in df.iterrows():
-        key_raw = str(row.get(key_col_real, "")).strip()
-        label_raw = str(row.get(label_col_real, "")).strip()
-        if not key_raw or key_raw.lower() == "nan":
+        raw_k = row.get(key_col_real)
+        raw_l = row.get(label_col_real)
+        if bool(pd.isna(raw_k)) or bool(pd.isna(raw_l)):
             continue
-        if not label_raw or label_raw.lower() == "nan":
+        key_raw = str(raw_k).strip()
+        label_raw = str(raw_l).strip()
+        if not key_raw or not label_raw:
             continue
         k = key_raw.lower()
         if k in mapping and mapping[k] != label_raw:
@@ -56,5 +58,12 @@ def load_excel_label_map(
     return mapping, warnings
 
 def resolve_label_from_excel_map(filename: str, label_map: dict[str, str], fallback: str) -> str:
-    return label_map.get((filename or "").strip().lower(), fallback)
+    raw = (filename or "").strip()
+    key = raw.lower()
+    if key in label_map:
+        return label_map[key]
+    stem = Path(raw).stem.lower()
+    if stem in label_map:
+        return label_map[stem]
+    return fallback
 

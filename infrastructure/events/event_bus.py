@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, Callable
+
+_logger = logging.getLogger(__name__)
 
 @dataclass
 class AppEvent:
@@ -29,8 +32,8 @@ class EventBus:
             try:
                 callback(event)
             except Exception:
-                # Event delivery should not crash UI flow.
-                pass
+                # Event delivery should not crash UI flow, but log for observability.
+                _logger.exception("EventBus subscriber failed for topic=%s", topic)
 
 event_bus = EventBus()
 

@@ -30,6 +30,8 @@ def export_renamer_report(
     """
     wb = Workbook()
     ws = wb.active
+    if ws is None:
+        ws = wb.create_sheet()
 
     sheet_title = labels.get("sheet", "Rename Report")
     ws.title = sheet_title[:_SHEET_MAX] if len(sheet_title) > _SHEET_MAX else sheet_title

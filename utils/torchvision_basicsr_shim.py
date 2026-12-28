@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import sys
 import types
 
@@ -14,7 +15,7 @@ def register_torchvision_basicsr_shim() -> None:
     if "torchvision.transforms.functional_tensor" in sys.modules:
         return
     try:
-        import torchvision.transforms.functional_tensor  # noqa: F401
+        importlib.import_module("torchvision.transforms.functional_tensor")
 
         return
     except ModuleNotFoundError:
@@ -22,5 +23,5 @@ def register_torchvision_basicsr_shim() -> None:
     import torchvision.transforms.functional as TF
 
     mod = types.ModuleType("torchvision.transforms.functional_tensor")
-    mod.rgb_to_grayscale = TF.rgb_to_grayscale
+    setattr(mod, "rgb_to_grayscale", TF.rgb_to_grayscale)
     sys.modules["torchvision.transforms.functional_tensor"] = mod

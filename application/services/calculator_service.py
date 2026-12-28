@@ -117,8 +117,10 @@ class CalculatorService:
                 inputs={"distance_cm": distance_cm},
                 outputs={},
                 warnings=[
-                    "Display physical dimensions unavailable. "
-                    "Please measure screen width manually."
+                    (
+                        "Display physical dimensions unavailable. "
+                        "Please measure screen width manually."
+                    )
                 ]
             )
         
@@ -222,10 +224,17 @@ class CalculatorService:
     ) -> CalculationResult:
         """Estimate input lag using heuristics."""
         import platform
-        plat = platform.system().lower()
+        from typing import Literal, cast
+
+        _plat_map: dict[str, Literal["windows", "macos", "linux", "unknown"]] = {
+            "windows": "windows",
+            "darwin": "macos",
+            "linux": "linux",
+        }
+        plat = _plat_map.get(platform.system().lower(), "unknown")
         
         lag_ms = self._lag.estimate_lag_ms(
-            platform=plat,
+            platform=cast(Literal["windows", "macos", "linux", "unknown"], plat),
             gpu_type="nvidia",  # Default assumption
             vsync=vsync,
             dual_monitor=dual_monitor
