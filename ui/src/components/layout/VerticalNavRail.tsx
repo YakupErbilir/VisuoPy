@@ -84,7 +84,7 @@ export const VerticalNavRail: React.FC = () => {
       aria-label={dict.appName}
       className="glass-shell surface-transition relative z-20 flex h-full shrink-0 flex-col border-r"
       style={{
-        width: sidebarCollapsed ? 66 : 236,
+        width: sidebarCollapsed ? 70 : 244,
         borderColor: "var(--border-hairline)",
       }}
     >
@@ -157,7 +157,9 @@ export const VerticalNavRail: React.FC = () => {
                       onPointerMove={handleCursorGlowMove}
                       onPointerLeave={handleCursorGlowLeave}
                       aria-current={isActive ? "page" : undefined}
-                      className="nav-item-btn cursor-glow-surface surface-transition tactile-press ui-radius-md relative flex h-8 w-full items-center gap-2.5 px-2 text-left"
+                      className={`nav-item-btn cursor-glow-surface surface-transition tactile-press ui-radius-md relative flex h-9 w-full items-center ${
+                        sidebarCollapsed ? "justify-center px-0" : "gap-3 px-2.5 text-left"
+                      }`}
                       style={{
                         color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
                       }}
@@ -190,10 +192,10 @@ export const VerticalNavRail: React.FC = () => {
                         />
                       )}
 
-                      <span className="nav-icon-glyph relative z-10 flex h-5 w-5 shrink-0 items-center justify-center">
+                      <span className="nav-icon-glyph relative z-10 flex h-6 w-6 shrink-0 items-center justify-center">
                         <Icon
-                          className="h-[16px] w-[16px]"
-                          strokeWidth={isActive ? 2.1 : 1.75}
+                          className={sidebarCollapsed ? "h-[22px] w-[22px]" : "h-[21px] w-[21px]"}
+                          strokeWidth={isActive ? 2.0 : 1.75}
                           style={{
                             color: isActive ? "var(--accent)" : grpColor,
                           }}
@@ -202,7 +204,7 @@ export const VerticalNavRail: React.FC = () => {
 
                       {!sidebarCollapsed && (
                         <>
-                          <span className="relative z-10 min-w-0 flex-1 truncate text-[12.5px] font-medium">
+                          <span className="relative z-10 min-w-0 flex-1 truncate text-[13px] font-medium">
                             {label}
                           </span>
                           {item.id === "models" && (
@@ -304,7 +306,9 @@ export const VerticalNavRail: React.FC = () => {
             <button
               type="button"
               title={profileName}
-              className="btn-liquid tactile-press ui-radius-md flex h-9 w-full items-center gap-2 border px-1.5 text-left"
+              className={`btn-liquid tactile-press ui-radius-md flex h-10 w-full items-center border ${
+                sidebarCollapsed ? "justify-center px-0" : "gap-2.5 px-2 text-left"
+              }`}
               style={{
                 borderColor: switcherOpen ? "var(--accent)" : "transparent",
                 backgroundColor: switcherOpen ? "var(--liquid-btn-hover)" : "transparent",
@@ -313,7 +317,7 @@ export const VerticalNavRail: React.FC = () => {
               }}
             >
               <span
-                className="font-display ui-radius-sm flex h-6 w-6 shrink-0 items-center justify-center text-[11px] font-semibold text-white"
+                className="font-display ui-radius-sm flex h-7 w-7 shrink-0 items-center justify-center text-[12px] font-semibold text-white"
                 style={{ backgroundColor: profileColor }}
               >
                 {profileInitial}
@@ -419,10 +423,10 @@ export const VerticalNavRail: React.FC = () => {
           }}
         >
           {sidebarCollapsed ? (
-            <HarmonicRailExpandIcon className="h-4 w-4" />
+            <HarmonicRailExpandIcon className="h-[18px] w-[18px]" />
           ) : (
             <>
-              <HarmonicRailCollapseIcon className="h-4 w-4" />
+              <HarmonicRailCollapseIcon className="h-[18px] w-[18px]" />
               <span className="flex-1 truncate text-left">{dict.common.collapseSidebar}</span>
             </>
           )}
