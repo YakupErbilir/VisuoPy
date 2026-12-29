@@ -1,10 +1,16 @@
+import type React from "react";
 import { motion } from "motion/react";
-import type { LucideIcon } from "lucide-react";
+
+export type TabIconComponent = React.ComponentType<{
+  className?: string;
+  strokeWidth?: number;
+  style?: React.CSSProperties;
+}>;
 
 export interface KineticTabItem<T extends string> {
   id: T;
   label: string;
-  icon?: LucideIcon;
+  icon?: TabIconComponent;
   badge?: string | number;
   color?: string;
 }
@@ -34,12 +40,14 @@ export function KineticTabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={`ui-radius-md inline-flex flex-wrap items-center gap-0.5 border p-0.5 ${
+      className={`ui-radius-md inline-flex flex-wrap items-center gap-0.5 border p-0.5 backdrop-blur-md ${
         fullWidth ? "flex w-full" : "self-start"
       } ${className}`}
       style={{
-        backgroundColor: "color-mix(in srgb, var(--bg-canvas) 82%, transparent)",
-        borderColor: "var(--border-hairline)",
+        backgroundColor: "var(--liquid-btn-bg)",
+        backgroundImage: "var(--liquid-specular)",
+        borderColor: "var(--liquid-border)",
+        boxShadow: "inset 0 1px 0 var(--glass-highlight)",
       }}
     >
       {items.map((item) => {
@@ -63,15 +71,7 @@ export function KineticTabs<T extends string>({
               <motion.span
                 layoutId={layoutId}
                 transition={{ type: "spring", stiffness: 480, damping: 36 }}
-                className="ui-radius-sm pointer-events-none absolute inset-0 border"
-                style={{
-                  backgroundColor: "var(--bg-elevated)",
-                  backgroundImage:
-                    "linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 100%)",
-                  borderColor: "color-mix(in srgb, var(--accent) 38%, var(--border-strong))",
-                  boxShadow:
-                    "0 2px 8px -2px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 70%), transparent)",
-                }}
+                className="nav-liquid-pill ui-radius-sm pointer-events-none absolute inset-0 border"
               />
             )}
             <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5">

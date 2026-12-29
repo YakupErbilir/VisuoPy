@@ -28,9 +28,12 @@ class RestormerProvider(IqeProviderBase):
         # Prefer denoise-like file names if present.
         candidates.sort(
             key=lambda p: (
-                0
-                if any(tok in p.name.lower() for tok in ("denoise", "realdenoise", "gaussian"))
-                else 1,
+                0 if "real_denoising" in p.name.lower()
+                else 1 if "gaussian_color_denoising_blind" in p.name.lower()
+                else 2 if "gaussian_color" in p.name.lower()
+                else 3 if ("denoise" in p.name.lower() and "gray" not in p.name.lower())
+                else 5 if "gray" in p.name.lower()
+                else 4,
                 len(str(p)),
             )
         )

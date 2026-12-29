@@ -35,7 +35,10 @@ def choose_best_label(
     if not labels:
         return ""
     prompts = build_siglip_prompts(labels)
-    probs = scorer.score_labels(pil_rgb, prompts)
+    if hasattr(scorer, "score_labels_closed_set"):
+        probs = scorer.score_labels_closed_set(pil_rgb, prompts)
+    else:
+        probs = scorer.score_labels(pil_rgb, prompts)
     if len(probs) == 0:
         return ""
     best_idx = int(max(range(len(probs)), key=lambda i: float(probs[i])))

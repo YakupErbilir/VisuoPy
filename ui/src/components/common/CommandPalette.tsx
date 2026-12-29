@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Cpu, HelpCircle, Languages, Search, SunMoon } from "lucide-react";
+import { Languages, SunMoon } from "lucide-react";
+import {
+  HarmonicGuideIcon,
+  HarmonicModelIcon,
+  HarmonicSearchIcon,
+} from "./NeuroIcons";
 import { useWorkbench } from "../../context/WorkbenchContext";
 import { pickLocalized, useI18n } from "../../i18n";
 import { NAV_GROUPS } from "../layout/navConfig";
@@ -41,7 +46,6 @@ export const CommandPalette: React.FC = () => {
         const purpose = pickLocalized(lang, {
           tr: m.purpose_tr,
           en: m.purpose_en,
-          ku: m.purpose_ku,
         });
         return (
           m.display_name.toLowerCase().includes(q) ||
@@ -73,9 +77,8 @@ export const CommandPalette: React.FC = () => {
         />
         <Dialog.Content
           aria-label={dict.common.commandPalette}
-          className="glass-popover fixed left-1/2 top-[12vh] z-50 flex w-[560px] max-w-[92vw] -translate-x-1/2 flex-col overflow-hidden border"
+          className="liquid-menu fixed left-1/2 top-[12vh] z-50 flex w-[560px] max-w-[92vw] -translate-x-1/2 flex-col overflow-hidden border"
           style={{
-            borderColor: "var(--border-strong)",
             color: "var(--text-primary)",
           }}
         >
@@ -84,7 +87,7 @@ export const CommandPalette: React.FC = () => {
             className="flex h-11 items-center gap-2.5 border-b px-3"
             style={{ borderColor: "var(--border-hairline)" }}
           >
-            <Search className="h-4 w-4 shrink-0" style={{ color: "var(--text-muted)" }} />
+            <HarmonicSearchIcon className="h-4 w-4 shrink-0" style={{ color: "var(--text-muted)" }} />
             <input
               autoFocus
               value={query}
@@ -165,7 +168,7 @@ export const CommandPalette: React.FC = () => {
                     }}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <Cpu className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--text-muted)" }} />
+                      <HarmonicModelIcon className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--text-muted)" }} />
                       <span className="truncate">{m.display_name}</span>
                     </div>
                     <span
@@ -203,7 +206,7 @@ export const CommandPalette: React.FC = () => {
                   e.currentTarget.style.backgroundColor = "transparent";
                 }}
               >
-                <HelpCircle className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
+                <HarmonicGuideIcon className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
                 <span>{dict.command.openGuide}</span>
               </button>
               <button
@@ -227,7 +230,6 @@ export const CommandPalette: React.FC = () => {
                 [
                   { code: "tr", label: dict.command.switchToTr },
                   { code: "en", label: dict.command.switchToEn },
-                  { code: "ku", label: dict.command.switchToKu },
                 ] as const
               ).map((entry) => (
                 <button

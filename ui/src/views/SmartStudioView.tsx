@@ -688,7 +688,6 @@ export const SmartStudioView: React.FC = () => {
                           description={pickLocalized(lang, {
                             tr: m.purpose_tr,
                             en: m.purpose_en,
-                            ku: m.purpose_ku,
                           })}
                           unit={m.model_id}
                           unitLabel={dict.modelManager.hfRepoId}

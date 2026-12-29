@@ -65,9 +65,20 @@ class ScuNetProvider(IqeProviderBase):
 
                 model = _SCUNet(in_nc=3, dim=64)
             except Exception as e:
-                self._runtime_err = f"SCUNet import/build failed: {e}"
-                self._torch_bundle = None
-                return None
+                # Fallback: load official SCUNet checkpoint via spandrel (no basicsr needed)
+                try:
+                    import spandrel  # type: ignore[import-not-found]
+
+                    device = pick_torch_device(None)
+                    desc = spandrel.ModelLoader(device=device).load_from_file(ckpt)
+                    sp_model = desc.model.to(device=device, dtype=torch.float32)
+                    sp_model.eval()
+                    self._torch_bundle = (torch, sp_model, str(ckpt), device)
+                    return self._torch_bundle
+                except Exception as sp_e:
+                    self._runtime_err = f"SCUNet import/build failed: {e} | spandrel: {sp_e}"
+                    self._torch_bundle = None
+                    return None
         try:
             device = pick_torch_device(None)
             state = torch.load(str(ckpt), map_location=device)

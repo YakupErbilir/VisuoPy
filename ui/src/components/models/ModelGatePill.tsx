@@ -27,12 +27,10 @@ export const ModelGatePill: React.FC<ModelGatePillProps> = ({ modelKey, compact 
   const purpose = pickLocalized(lang, {
     tr: model.purpose_tr,
     en: model.purpose_en,
-    ku: model.purpose_ku,
   });
   const sharedNote = pickLocalized(lang, {
     tr: model.shared_repo_note_tr,
     en: model.shared_repo_note_en,
-    ku: model.shared_repo_note_ku,
   });
 
   if (model.installed) {

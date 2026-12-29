@@ -6,30 +6,33 @@ import {
   Archive,
   Check,
   CheckCircle2,
-  Cpu,
   Download,
-  Droplets,
   ExternalLink,
-  FileImage,
   FolderOpen,
-  GitBranch,
   Keyboard,
-  Layers,
-  Palette,
-  Play,
   RotateCcw,
-  ScanSearch,
-  Search,
-  Sliders,
-  Sparkles,
-  Square,
   Trash2,
   Upload,
-  Wand2,
 } from "lucide-react";
+import {
+  FovealReticleIcon,
+  GaborGratingIcon,
+  HarmonicBatchIcon,
+  HarmonicEnhanceIcon,
+  HarmonicFlatIcon,
+  HarmonicLiquidIcon,
+  HarmonicModelIcon,
+  HarmonicPaletteIcon,
+  HarmonicPlayIcon,
+  HarmonicSearchIcon,
+  HarmonicSettingsIcon,
+  HarmonicSingleIcon,
+  NeuroWorkflowIcon,
+} from "../components/common/NeuroIcons";
 import { API_BASE, api } from "../api/client";
 import type {
   AccentPreset,
+  AmbientFxMode,
   CornerRadius,
   GlowIntensity,
   IconStyle,
@@ -38,6 +41,7 @@ import type {
 } from "../api/types";
 import { FolderPathField } from "../components/common/FolderPathField";
 import { KineticTabs } from "../components/common/KineticTabs";
+import { handleCursorGlowLeave, handleCursorGlowMove } from "../hooks/useCursorGlow";
 import { DEFAULT_KEYBINDINGS, useWorkbench } from "../context/WorkbenchContext";
 import { SUPPORTED_LANGS, useI18n } from "../i18n";
 
@@ -51,13 +55,20 @@ const ACCENT_PALETTES: {
     | "accentCrimson"
     | "accentIris"
     | "accentGraphite";
+  descKey:
+    | "accentCobaltDesc"
+    | "accentAmberDesc"
+    | "accentEmeraldDesc"
+    | "accentCrimsonDesc"
+    | "accentIrisDesc"
+    | "accentGraphiteDesc";
 }[] = [
-  { id: "cobalt", swatch: "linear-gradient(135deg, #2F81F7 0%, #38BDF8 100%)", labelKey: "accentCobalt" },
-  { id: "amber", swatch: "linear-gradient(135deg, #E59A1A 0%, #F97316 100%)", labelKey: "accentAmber" },
-  { id: "emerald", swatch: "linear-gradient(135deg, #10B981 0%, #2DD4BF 100%)", labelKey: "accentEmerald" },
-  { id: "crimson", swatch: "linear-gradient(135deg, #E11D48 0%, #FB7185 100%)", labelKey: "accentCrimson" },
-  { id: "iris", swatch: "linear-gradient(135deg, #6366F1 0%, #A855F7 100%)", labelKey: "accentIris" },
-  { id: "graphite", swatch: "linear-gradient(135deg, #64748B 0%, #94A3B8 100%)", labelKey: "accentGraphite" },
+  { id: "iris", swatch: "linear-gradient(135deg, #6366F1 0%, #A855F7 100%)", labelKey: "accentIris", descKey: "accentIrisDesc" },
+  { id: "cobalt", swatch: "linear-gradient(135deg, #2563EB 0%, #06B6D4 100%)", labelKey: "accentCobalt", descKey: "accentCobaltDesc" },
+  { id: "emerald", swatch: "linear-gradient(135deg, #10B981 0%, #14B8A6 100%)", labelKey: "accentEmerald", descKey: "accentEmeraldDesc" },
+  { id: "amber", swatch: "linear-gradient(135deg, #D97706 0%, #F59E0B 100%)", labelKey: "accentAmber", descKey: "accentAmberDesc" },
+  { id: "crimson", swatch: "linear-gradient(135deg, #E11D48 0%, #FB7185 100%)", labelKey: "accentCrimson", descKey: "accentCrimsonDesc" },
+  { id: "graphite", swatch: "linear-gradient(135deg, #64748B 0%, #94A3B8 100%)", labelKey: "accentGraphite", descKey: "accentGraphiteDesc" },
 ];
 
 type SettingsTab = "general" | "appearance" | "shortcuts";
@@ -179,7 +190,7 @@ export const SettingsView: React.FC = () => {
   const handleDownloadBackup = async () => {
     try {
       const blob = await api.downloadBackupZip();
-      downloadBlob(blob, `yerb_backup_${new Date().toISOString().slice(0, 10)}.zip`);
+      downloadBlob(blob, `visuopy_backup_${new Date().toISOString().slice(0, 10)}.zip`);
       setStatusMsg(dict.phase5.backupDoneMsg);
       pushNotification({ level: "success", title: dict.phase5.backupZipBtn, message: dict.phase5.backupDoneMsg });
     } catch (e) {
@@ -208,7 +219,7 @@ export const SettingsView: React.FC = () => {
     try {
       const res = await api.exportSettingsJson();
       const blob = new Blob([JSON.stringify(res.config, null, 2)], { type: "application/json" });
-      downloadBlob(blob, "yerb_settings.json");
+      downloadBlob(blob, "visuopy_settings.json");
     } catch (e) {
       setStatusMsg(e instanceof Error ? e.message : String(e));
     }
@@ -251,7 +262,7 @@ export const SettingsView: React.FC = () => {
             </p>
           </div>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-2 left-2.5 h-4 w-4" style={{ color: "var(--text-muted)" }} />
+            <HarmonicSearchIcon className="pointer-events-none absolute top-2 left-2.5 h-4 w-4" style={{ color: "var(--text-muted)" }} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -268,8 +279,8 @@ export const SettingsView: React.FC = () => {
           value={tab}
           onChange={setTab}
           items={[
-            { id: "general", label: dict.phase5.tabGeneral, icon: Sliders, color: "var(--group-analysis)" },
-            { id: "appearance", label: dict.phase5.tabAppearance, icon: Palette, color: "var(--group-stimulus)" },
+            { id: "general", label: dict.phase5.tabGeneral, icon: HarmonicSettingsIcon, color: "var(--group-analysis)" },
+            { id: "appearance", label: dict.phase5.tabAppearance, icon: HarmonicPaletteIcon, color: "var(--group-stimulus)" },
             { id: "shortcuts", label: dict.phase5.tabShortcuts, icon: Keyboard, color: "var(--group-system)" },
           ]}
         />
@@ -484,7 +495,7 @@ export const SettingsView: React.FC = () => {
                 style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-strong)" }}
               >
                 <div className="flex items-start gap-3">
-                  <Cpu className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--accent)" }} />
+                  <HarmonicModelIcon className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--accent)" }} />
                   <div>
                     <div className="font-display text-[14px] font-semibold">
                       {dict.settings.modelManagerCardTitle}
@@ -577,7 +588,7 @@ export const SettingsView: React.FC = () => {
                         color: "var(--accent)",
                       }}
                     >
-                      <Palette className="h-4 w-4" />
+                      <HarmonicPaletteIcon className="h-4 w-4" />
                     </span>
                     <div>
                       <h3 className="font-display text-[15px] font-semibold">
@@ -592,11 +603,12 @@ export const SettingsView: React.FC = () => {
                     type="button"
                     onClick={() =>
                       void updatePreferences({
-                        accent_preset: "cobalt",
+                        accent_preset: "iris",
                         surface_style: "glass",
                         corner_radius: "balanced",
                         icon_style: "chromatic",
                         glow_intensity: "subtle",
+                        ambient_fx: "both",
                         animations: true,
                         motion_profile: "normal",
                       })
@@ -623,13 +635,15 @@ export const SettingsView: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {ACCENT_PALETTES.map((pal) => {
-                      const active = (preferences.accent_preset || "cobalt") === pal.id;
+                      const active = (preferences.accent_preset || "iris") === pal.id;
                       return (
                         <button
                           key={pal.id}
                           type="button"
                           onClick={() => void updatePreferences({ accent_preset: pal.id })}
-                          className="tactile-press ui-radius-md surface-transition flex items-center gap-2.5 border p-2.5 text-left"
+                          onPointerMove={handleCursorGlowMove}
+                          onPointerLeave={handleCursorGlowLeave}
+                          className="cursor-glow-surface tactile-press ui-radius-md surface-transition flex items-center gap-2.5 border p-2.5 text-left"
                           style={{
                             backgroundColor: active
                               ? "var(--accent-soft)"
@@ -646,8 +660,13 @@ export const SettingsView: React.FC = () => {
                           >
                             {active && <Check className="h-3.5 w-3.5 text-white drop-shadow" strokeWidth={2.8} />}
                           </span>
-                          <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
-                            {dict.themeStudio[pal.labelKey]}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[12px] font-semibold">
+                              {dict.themeStudio[pal.labelKey]}
+                            </span>
+                            <span className="block truncate text-[10.5px]" style={{ color: "var(--text-muted)" }}>
+                              {dict.themeStudio[pal.descKey]}
+                            </span>
                           </span>
                         </button>
                       );
@@ -672,9 +691,9 @@ export const SettingsView: React.FC = () => {
                       value={preferences.surface_style || "glass"}
                       onChange={(val) => void updatePreferences({ surface_style: val })}
                       items={[
-                        { id: "flat", label: dict.themeStudio.surfaceFlat, icon: Square },
-                        { id: "glass", label: dict.themeStudio.surfaceGlass, icon: Layers },
-                        { id: "liquid", label: dict.themeStudio.surfaceLiquid, icon: Droplets },
+                        { id: "flat", label: dict.themeStudio.surfaceFlat, icon: HarmonicFlatIcon },
+                        { id: "glass", label: dict.themeStudio.surfaceGlass, icon: HarmonicBatchIcon },
+                        { id: "liquid", label: dict.themeStudio.surfaceLiquid, icon: HarmonicLiquidIcon },
                       ]}
                     />
                   </div>
@@ -716,8 +735,8 @@ export const SettingsView: React.FC = () => {
                       value={preferences.icon_style || "chromatic"}
                       onChange={(val) => void updatePreferences({ icon_style: val })}
                       items={[
-                        { id: "chromatic", label: dict.themeStudio.iconChromatic, icon: Palette },
-                        { id: "mono", label: dict.themeStudio.iconMono, icon: Square },
+                        { id: "chromatic", label: dict.themeStudio.iconChromatic, icon: HarmonicPaletteIcon },
+                        { id: "mono", label: dict.themeStudio.iconMono, icon: HarmonicFlatIcon },
                       ]}
                     />
                   </div>
@@ -739,15 +758,40 @@ export const SettingsView: React.FC = () => {
                       items={[
                         { id: "off", label: dict.themeStudio.glowOff },
                         { id: "subtle", label: dict.themeStudio.glowSubtle },
-                        { id: "vivid", label: dict.themeStudio.glowVivid, icon: Sparkles },
+                        { id: "vivid", label: dict.themeStudio.glowVivid, icon: HarmonicEnhanceIcon },
                       ]}
                     />
                   </div>
                 </div>
 
+                {/* Layer 1 Ambient Background Motion Selector */}
+                <div className="flex flex-col gap-2">
+                  <div>
+                    <div className="text-[12.5px] font-semibold">{dict.themeStudio.ambientFxTitle}</div>
+                    <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                      {dict.themeStudio.ambientFxDesc}
+                    </p>
+                  </div>
+                  <KineticTabs<AmbientFxMode>
+                    layoutId="studio-ambient-fx-pill"
+                    size="sm"
+                    fullWidth
+                    value={preferences.ambient_fx || "both"}
+                    onChange={(val) => void updatePreferences({ ambient_fx: val })}
+                    items={[
+                      { id: "off", label: dict.themeStudio.ambientOff },
+                      { id: "waves", label: dict.themeStudio.ambientWaves },
+                      { id: "synaptic", label: dict.themeStudio.ambientSynaptic },
+                      { id: "both", label: dict.themeStudio.ambientBoth, icon: HarmonicEnhanceIcon },
+                    ]}
+                  />
+                </div>
+
                 {/* Interactive Live Preview Stage */}
                 <div
-                  className="ui-radius-lg flex flex-col gap-3 border p-4"
+                  onPointerMove={handleCursorGlowMove}
+                  onPointerLeave={handleCursorGlowLeave}
+                  className="cursor-glow-surface ui-radius-lg flex flex-col gap-3 border p-4"
                   style={{
                     backgroundColor: "color-mix(in srgb, var(--bg-canvas) 68%, transparent)",
                     borderColor: "var(--border-hairline)",
@@ -783,8 +827,8 @@ export const SettingsView: React.FC = () => {
                     >
                       {(
                         [
-                          { id: "single" as const, label: dict.desktop.modeSingle, Icon: FileImage },
-                          { id: "batch" as const, label: dict.desktop.modeBatch, Icon: Layers },
+                          { id: "single" as const, label: dict.desktop.modeSingle, Icon: HarmonicSingleIcon },
+                          { id: "batch" as const, label: dict.desktop.modeBatch, Icon: HarmonicBatchIcon },
                         ]
                       ).map((opt) => {
                         const active = sampleMode === opt.id;
@@ -820,10 +864,10 @@ export const SettingsView: React.FC = () => {
                     {/* Chromatic Group Icons */}
                     <div className="flex items-center gap-2">
                       {[
-                        { Icon: GitBranch, color: "var(--group-workbench)", soft: "var(--group-workbench-soft)" },
-                        { Icon: Wand2, color: "var(--group-stimulus)", soft: "var(--group-stimulus-soft)" },
-                        { Icon: ScanSearch, color: "var(--group-analysis)", soft: "var(--group-analysis-soft)" },
-                        { Icon: Cpu, color: "var(--group-system)", soft: "var(--group-system-soft)" },
+                        { Icon: NeuroWorkflowIcon, color: "var(--group-workbench)", soft: "var(--group-workbench-soft)" },
+                        { Icon: GaborGratingIcon, color: "var(--group-stimulus)", soft: "var(--group-stimulus-soft)" },
+                        { Icon: FovealReticleIcon, color: "var(--group-analysis)", soft: "var(--group-analysis-soft)" },
+                        { Icon: HarmonicModelIcon, color: "var(--group-system)", soft: "var(--group-system-soft)" },
                       ].map((g, idx) => (
                         <span
                           key={idx}
@@ -843,7 +887,7 @@ export const SettingsView: React.FC = () => {
                       type="button"
                       className="btn-spectrum tactile-press ui-radius-md inline-flex h-8 items-center gap-1.5 border px-3.5 text-[11.5px] font-semibold"
                     >
-                      <Play className="h-3.5 w-3.5" />
+                      <HarmonicPlayIcon className="h-3.5 w-3.5" />
                       {dict.themeStudio.sampleAction}
                     </button>
                   </div>
@@ -880,22 +924,13 @@ export const SettingsView: React.FC = () => {
                   <div className="text-[13.5px] font-semibold">{dict.settings.language}</div>
                   <p className="mt-0.5 text-[12px]" style={{ color: "var(--text-secondary)" }}>{dict.settings.languageDesc}</p>
                 </div>
-                <div className="flex border p-0.5" style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-hairline)" }}>
-                  {SUPPORTED_LANGS.map((l) => (
-                    <button
-                      key={l.code}
-                      type="button"
-                      onClick={() => changeLanguage(l.code)}
-                      className="px-3 py-1 text-[12px] font-medium"
-                      style={{
-                        backgroundColor: lang === l.code ? "var(--bg-elevated)" : "transparent",
-                        color: lang === l.code ? "var(--text-primary)" : "var(--text-muted)",
-                      }}
-                    >
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
+                <KineticTabs
+                  layoutId="settings-lang-pill"
+                  size="sm"
+                  value={lang}
+                  onChange={(code) => changeLanguage(code)}
+                  items={SUPPORTED_LANGS.map((l) => ({ id: l.code, label: l.label }))}
+                />
               </section>
             )}
 
@@ -905,27 +940,16 @@ export const SettingsView: React.FC = () => {
                   <div className="text-[13.5px] font-semibold">{dict.settings.theme}</div>
                   <p className="mt-0.5 text-[12px]" style={{ color: "var(--text-secondary)" }}>{dict.settings.themeDesc}</p>
                 </div>
-                <div className="flex border p-0.5" style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-hairline)" }}>
-                  {(
-                    [
-                      { id: "darkroom", label: dict.common.themeDarkroom },
-                      { id: "daylight", label: dict.common.themeDaylight },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setTheme(opt.id)}
-                      className="px-3 py-1 text-[12px] font-medium"
-                      style={{
-                        backgroundColor: theme === opt.id ? "var(--bg-elevated)" : "transparent",
-                        color: theme === opt.id ? "var(--text-primary)" : "var(--text-muted)",
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
+                <KineticTabs<"darkroom" | "daylight">
+                  layoutId="settings-theme-pill"
+                  size="sm"
+                  value={theme}
+                  onChange={(opt) => setTheme(opt)}
+                  items={[
+                    { id: "darkroom", label: dict.common.themeDarkroom },
+                    { id: "daylight", label: dict.common.themeDaylight },
+                  ]}
+                />
               </section>
             )}
 
@@ -962,44 +986,28 @@ export const SettingsView: React.FC = () => {
                   <p className="mt-0.5 text-[12px]" style={{ color: "var(--text-secondary)" }}>{dict.settings.fontScaleDesc}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <div className="flex border p-0.5" style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-hairline)" }}>
-                    {[0.9, 1.0, 1.1].map((scale) => (
-                      <button
-                        key={scale}
-                        type="button"
-                        onClick={() => setFontScale(scale)}
-                        className="font-mono-num px-2.5 py-1 text-[11.5px] font-medium"
-                        style={{
-                          backgroundColor: Math.abs(fontScale - scale) < 0.02 ? "var(--bg-elevated)" : "transparent",
-                          color: Math.abs(fontScale - scale) < 0.02 ? "var(--text-primary)" : "var(--text-muted)",
-                        }}
-                      >
-                        {Math.round(scale * 100)}%
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex border p-0.5" style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-hairline)" }}>
-                    {(
-                      [
-                        { id: "compact" as const, label: dict.phase5.densityCompact },
-                        { id: "normal" as const, label: dict.phase5.densityNormal },
-                        { id: "comfortable" as const, label: dict.phase5.densityComfortable },
-                      ]
-                    ).map((d) => (
-                      <button
-                        key={d.id}
-                        type="button"
-                        onClick={() => void updatePreferences({ density: d.id })}
-                        className="px-2.5 py-1 text-[11.5px] font-medium"
-                        style={{
-                          backgroundColor: preferences.density === d.id ? "var(--bg-elevated)" : "transparent",
-                          color: preferences.density === d.id ? "var(--text-primary)" : "var(--text-muted)",
-                        }}
-                      >
-                        {d.label}
-                      </button>
-                    ))}
-                  </div>
+                  <KineticTabs<"90" | "100" | "110">
+                    layoutId="settings-font-scale-pill"
+                    size="sm"
+                    value={Math.abs(fontScale - 0.9) < 0.02 ? "90" : Math.abs(fontScale - 1.1) < 0.02 ? "110" : "100"}
+                    onChange={(v) => setFontScale(Number(v) / 100)}
+                    items={[
+                      { id: "90", label: "90%" },
+                      { id: "100", label: "100%" },
+                      { id: "110", label: "110%" },
+                    ]}
+                  />
+                  <KineticTabs<"compact" | "normal" | "comfortable">
+                    layoutId="settings-density-pill"
+                    size="sm"
+                    value={preferences.density}
+                    onChange={(d) => void updatePreferences({ density: d })}
+                    items={[
+                      { id: "compact", label: dict.phase5.densityCompact },
+                      { id: "normal", label: dict.phase5.densityNormal },
+                      { id: "comfortable", label: dict.phase5.densityComfortable },
+                    ]}
+                  />
                 </div>
               </section>
             )}

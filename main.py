@@ -91,7 +91,7 @@ def _run_server(host: str, port: int, *, serve_ui: bool, allow_python_lab: bool 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Launch the Visual Stimulus Workbench (desktop, Tauri, web, or API)."
+        description="Launch VisuoPy (desktop, Tauri, web, or API)."
     )
     parser.add_argument(
         "--mode",

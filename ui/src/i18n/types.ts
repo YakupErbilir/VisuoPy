@@ -249,7 +249,6 @@ export interface TranslationDict {
     actionsGroup: string;
     switchToTr: string;
     switchToEn: string;
-    switchToKu: string;
     openGuide: string;
   };
   batch: {
@@ -531,7 +530,6 @@ export interface TranslationDict {
     directoriesTitle: string;
     librariesTitle: string;
     licensesTitle: string;
-    easterKu: string;
   };
   phase3: {
     groupOptical: string;
@@ -771,11 +769,17 @@ export interface TranslationDict {
     accentTitle: string;
     accentDesc: string;
     accentCobalt: string;
+    accentCobaltDesc: string;
     accentAmber: string;
+    accentAmberDesc: string;
     accentEmerald: string;
+    accentEmeraldDesc: string;
     accentCrimson: string;
+    accentCrimsonDesc: string;
     accentIris: string;
+    accentIrisDesc: string;
     accentGraphite: string;
+    accentGraphiteDesc: string;
     surfaceTitle: string;
     surfaceDesc: string;
     surfaceFlat: string;
@@ -795,6 +799,12 @@ export interface TranslationDict {
     glowOff: string;
     glowSubtle: string;
     glowVivid: string;
+    ambientFxTitle: string;
+    ambientFxDesc: string;
+    ambientOff: string;
+    ambientWaves: string;
+    ambientSynaptic: string;
+    ambientBoth: string;
     livePreviewTitle: string;
     livePreviewBadge: string;
     sampleAction: string;

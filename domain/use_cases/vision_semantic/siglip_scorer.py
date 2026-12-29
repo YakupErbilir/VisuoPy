@@ -65,3 +65,23 @@ class SiglipScorer:
             logits = out.logits_per_image
             probs = torch.sigmoid(logits)[0].detach().cpu().numpy().astype(np.float32)
         return probs
+
+    def score_labels_closed_set(self, pil_rgb: Any, text_labels: list[str]) -> np.ndarray:
+        """Return softmax probabilities over a closed-set choice of ``text_labels``."""
+        import torch
+
+        if not text_labels:
+            return np.zeros(0, dtype=np.float32)
+        inputs = self._processor(
+            text=list(text_labels),
+            images=pil_rgb,
+            padding="max_length",
+            truncation=True,
+            return_tensors="pt",
+        )
+        inputs = {k: v.to(self._device) for k, v in inputs.items()}
+        with torch.inference_mode():
+            out = self._model(**inputs)
+            logits = out.logits_per_image
+            probs = torch.softmax(logits, dim=-1)[0].detach().cpu().numpy().astype(np.float32)
+        return probs

@@ -33,19 +33,21 @@ class FftFormerProvider(IqeProviderBase):
 
         def rank_deblur(p: Path) -> tuple[int, int]:
             n = p.name.lower()
-            if "motion" in n:
+            if "single_image_defocus" in n:
                 return (0, len(str(p)))
-            if "defocus" in n or "dual_pixel" in n:
+            if "motion" in n:
                 return (1, len(str(p)))
-            if "deblur" in n:
+            if "deblur" in n and "dual_pixel" not in n:
                 return (2, len(str(p)))
             if "derain" in n:
                 return (3, len(str(p)))
+            if "dual_pixel" in n:
+                return (4, len(str(p)))
             if any(
                 tok in n for tok in ("denoise", "gaussian", "real_denoising")
             ):
-                return (5, len(str(p)))
-            return (4, len(str(p)))
+                return (6, len(str(p)))
+            return (5, len(str(p)))
 
         candidates.sort(key=rank_deblur)
         return candidates[0] if candidates else None

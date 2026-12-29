@@ -312,12 +312,10 @@ export const PythonLabView: React.FC = () => {
     const title = pickLocalized(lang, {
       tr: tpl.title_tr,
       en: tpl.title_en,
-      ku: tpl.title_ku,
     });
     const desc = pickLocalized(lang, {
       tr: tpl.desc_tr,
       en: tpl.desc_en,
-      ku: tpl.desc_ku,
     });
     setActiveScriptId(null);
     setScriptName(title);
@@ -379,8 +377,8 @@ export const PythonLabView: React.FC = () => {
 
   const filteredTemplates = templates.filter((t) => {
     if (!q) return true;
-    const title = pickLocalized(lang, { tr: t.title_tr, en: t.title_en, ku: t.title_ku });
-    const desc = pickLocalized(lang, { tr: t.desc_tr, en: t.desc_en, ku: t.desc_ku });
+    const title = pickLocalized(lang, { tr: t.title_tr, en: t.title_en });
+    const desc = pickLocalized(lang, { tr: t.desc_tr, en: t.desc_en });
     return (
       title.toLowerCase().includes(q) ||
       desc.toLowerCase().includes(q) ||
@@ -432,12 +430,10 @@ export const PythonLabView: React.FC = () => {
                   const title = pickLocalized(lang, {
                     tr: tpl.title_tr,
                     en: tpl.title_en,
-                    ku: tpl.title_ku,
                   });
                   const desc = pickLocalized(lang, {
                     tr: tpl.desc_tr,
                     en: tpl.desc_en,
-                    ku: tpl.desc_ku,
                   });
                   return (
                     <button

@@ -64,7 +64,6 @@ export const ModelManagerView: React.FC = () => {
       const purpose = pickLocalized(lang, {
         tr: m.purpose_tr,
         en: m.purpose_en,
-        ku: m.purpose_ku,
       });
       return (
         m.display_name.toLowerCase().includes(q) ||
@@ -518,7 +517,6 @@ export const ModelManagerView: React.FC = () => {
                   {pickLocalized(lang, {
                     tr: selected.purpose_tr,
                     en: selected.purpose_en,
-                    ku: selected.purpose_ku,
                   })}
                 </p>
               </div>
@@ -539,7 +537,6 @@ export const ModelManagerView: React.FC = () => {
                       {pickLocalized(lang, {
                         tr: selected.shared_repo_note_tr,
                         en: selected.shared_repo_note_en,
-                        ku: selected.shared_repo_note_ku,
                       })}
                     </p>
                   </div>

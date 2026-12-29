@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { CheckCircle2, FolderOpen, Loader2, Play, X, XCircle } from "lucide-react";
+import { CheckCircle2, FolderOpen, Loader2, X, XCircle } from "lucide-react";
+import { HarmonicPlayIcon } from "./NeuroIcons";
 import type { JobRecord } from "../../api/types";
 import { useWorkbench } from "../../context/WorkbenchContext";
 import { useI18n } from "../../i18n";
@@ -25,6 +26,19 @@ export const JobRunBar: React.FC<JobRunBarProps> = ({
 
   const isRunning = job ? job.status === "running" || job.status === "queued" : false;
   const pct = job ? Math.round(job.progress * 100) : 0;
+
+  const prevStatusRef = useRef<string | undefined>(job?.status);
+  const [justCompleted, setJustCompleted] = useState(false);
+  useEffect(() => {
+    if (job?.status === "completed" && prevStatusRef.current && prevStatusRef.current !== "completed") {
+      setJustCompleted(true);
+      const t = window.setTimeout(() => setJustCompleted(false), 950);
+      prevStatusRef.current = job?.status;
+      return () => window.clearTimeout(t);
+    }
+    prevStatusRef.current = job?.status;
+    return undefined;
+  }, [job?.status]);
   const outputDir =
     job?.status === "completed" &&
     typeof job.result?.output_dir === "string" &&
@@ -102,7 +116,7 @@ export const JobRunBar: React.FC<JobRunBarProps> = ({
             }}
           >
             <motion.div
-              className={`ui-radius-pill h-full ${isRunning ? "progress-shimmer" : ""}`}
+              className={`ui-radius-pill h-full ${isRunning ? "progress-shimmer" : justCompleted ? "progress-complete-wave" : ""}`}
               initial={false}
               animate={{ width: `${isRunning ? Math.max(5, pct) : pct}%` }}
               transition={{ type: "spring", stiffness: 180, damping: 26 }}
@@ -134,7 +148,7 @@ export const JobRunBar: React.FC<JobRunBarProps> = ({
           {isRunning ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <Play className="h-3.5 w-3.5" />
+            <HarmonicPlayIcon className="h-3.5 w-3.5" />
           )}
           <span>{label ?? dict.common.run}</span>
         </button>
@@ -144,10 +158,8 @@ export const JobRunBar: React.FC<JobRunBarProps> = ({
             type="button"
             onClick={() => void openInExplorer(outputDir)}
             title={dict.desktop.openOutputFolder}
-            className="tactile-press ui-radius-md flex h-9 shrink-0 items-center gap-1.5 border px-2.5 text-[11.5px] font-medium hover:border-[var(--accent)]"
+            className="btn-liquid tactile-press ui-radius-md flex h-9 shrink-0 items-center gap-1.5 border px-2.5 text-[11.5px] font-medium"
             style={{
-              backgroundColor: "var(--bg-elevated)",
-              borderColor: "var(--border-strong)",
               color: "var(--text-primary)",
             }}
           >

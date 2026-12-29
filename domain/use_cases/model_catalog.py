@@ -64,8 +64,6 @@ class ModelCatalogEntry:
     recommended: bool = False
     shared_repo_note_tr: str = ""
     shared_repo_note_en: str = ""
-    purpose_ku: str = ""
-    shared_repo_note_ku: str = ""
 
 
 # Feature-level gating map: feature_id -> required model keys (ALL required unless
@@ -138,10 +136,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "Performs zero-shot image-text similarity scoring for scene attributes "
                 "and AI-driven folder classification."
             ),
-            purpose_ku=(
-                "Bi hevberkirina wêne û nivîsê re nîşankirina sahneyan (zero-shot) "
-                "û dabeşkirina peldankan a bi hişê çêkirî dike."
-            ),
             approx_size_mb=820,
             license="Apache-2.0",
             commercial_ok=True,
@@ -165,10 +159,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "Detects and counts objects with class labels and confidence scores. "
                 "Permissive Apache-2.0 license for commercial distribution."
             ),
-            purpose_ku=(
-                "Tiştên di wêneyê de nas dike û bi navê polê û puana baweriyê re dihejmêre. "
-                "Lîsansa wê Apache-2.0 ye û ji bo karanîna bazirganî guncaw e."
-            ),
             approx_size_mb=175,
             license="Apache-2.0",
             commercial_ok=True,
@@ -189,10 +179,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "Classifies facial expressions into discrete basic emotion probabilities "
                 "(happy, sad, angry, fear, neutral, etc.)."
             ),
-            purpose_ku=(
-                "Rûxuyên rûyan analîz dike û îhtîmalên hestên bingehîn "
-                "(kêfxweş, xemgîn, hêrs, tirs, bêalî hwd.) derdixe."
-            ),
             approx_size_mb=345,
             license="Apache-2.0",
             commercial_ok=True,
@@ -212,10 +198,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "Estimates perceived affective tone across entire scenes and stimuli "
                 "beyond isolated facial expressions."
             ),
-            purpose_ku=(
-                "Li derveyî rûxuyên rûyan, tona hestyarî ya giştî ya sahne û "
-                "stimulûsan texmîn dike."
-            ),
             approx_size_mb=610,
             license="MIT / Check Model Card",
             commercial_ok=True,
@@ -234,10 +216,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
             purpose_en=(
                 "Generates natural-language captions describing each stimulus image "
                 "for inclusion in analysis reports."
-            ),
-            purpose_ku=(
-                "Ji bo her wêneyê stimulûs bi zimanê xwezayî şîroveyeke (caption) "
-                "xweser çêdike û li rapora analîzê zêde dike."
             ),
             approx_size_mb=990,
             license="BSD-3-Clause",
@@ -259,10 +237,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "High-resolution dichotomous foreground segmentation; recommended "
                 "permissive model for fine hair and complex stimulus silhouettes."
             ),
-            purpose_ku=(
-                "Bi çareseriya bilind pêşplan û paşplanê ji hev vediqetîne; ji bo "
-                "por, keviyên nazik û şiklên tevlihev modela çavkaniya vekirî ya pêşniyarkirî ye."
-            ),
             approx_size_mb=440,
             license="MIT",
             commercial_ok=True,
@@ -283,10 +257,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "General-purpose background removal model. Notice: Restricted to "
                 "non-commercial / research use under its model license."
             ),
-            purpose_ku=(
-                "Modeleke giştî ya rakirina paşplanê ye. Hişyarî: Li gorî lîsansa xwe "
-                "tenê ji bo karanîna akademîk / ne-bazirganî tê destûrdan."
-            ),
             approx_size_mb=176,
             license="BRIA Non-Commercial",
             commercial_ok=False,
@@ -305,10 +275,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
             purpose_en=(
                 "Multi-scale salient object segmentation for clean foreground extraction "
                 "and background removal."
-            ),
-            purpose_ku=(
-                "Bi mîmariya balê ya pir-pîvanî maskekirina tiştan a zelal û "
-                "rakirina paşplanê dike."
             ),
             approx_size_mb=365,
             license="MIT",
@@ -329,10 +295,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "Lightweight, fast ONNX background removal model suited for CPU-only "
                 "or low-memory systems."
             ),
-            purpose_ku=(
-                "Modeleke ONNX a sivik û bilez a rakirina paşplanê ye; ji bo "
-                "pergalên tenê-CPU an bîra kêm guncaw e."
-            ),
             approx_size_mb=176,
             license="Apache-2.0",
             commercial_ok=True,
@@ -351,10 +313,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
             purpose_en=(
                 "Removes masked objects, watermarks, or text regions by synthesizing "
                 "contextually consistent surrounding texture."
-            ),
-            purpose_ku=(
-                "Tiştên maskekirî, nîşan an nivîsan bi tije-kirina tevna derdorê "
-                "jê dibe (Magic Eraser / Inpainting)."
             ),
             approx_size_mb=205,
             license="Apache-2.0",
@@ -377,10 +335,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "Upscales low-resolution stimuli by 4× while reconstructing sharp edges "
                 "and fine visual texture."
             ),
-            purpose_ku=(
-                "Stimulûsên çareseriya wan kêm 4× mezin dike û keviyên tûj û "
-                "tevna nazik ji nû ve ava dike."
-            ),
             approx_size_mb=2550,
             license="Apache-2.0",
             commercial_ok=True,
@@ -399,10 +353,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
             purpose_en=(
                 "Progressive Feature Transformation super-resolution model for faithful "
                 "image upscaling."
-            ),
-            purpose_ku=(
-                "Modela zêdekirina çareseriyê (super-resolution) ya li ser bingeha "
-                "Progressive Feature Transformation e."
             ),
             approx_size_mb=220,
             license="Apache-2.0 / Check Model Card",
@@ -423,16 +373,11 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "Transformer-based image restoration and denoising. Note: Shares the "
                 "deepinv/Restormer Hugging Face repository with FFTformer."
             ),
-            purpose_ku=(
-                "Modeleke Transformer e ji bo vegerandina wêneyan û kêmkirina deng/gêjiyê. "
-                "Têbinî: Bi FFTformer re heman depoya deepinv/Restormer parve dike."
-            ),
             approx_size_mb=105,
             license="MIT",
             commercial_ok=True,
             shared_repo_note_tr="Bu model FFTformer ile 'deepinv/Restormer' önbellek deposunu paylaşır.",
             shared_repo_note_en="Shares the 'deepinv/Restormer' cache repository with FFTformer.",
-            shared_repo_note_ku="Ev model bi FFTformer re depoya cache a 'deepinv/Restormer' parve dike.",
         ),
         ModelCatalogEntry(
             key="scunet",
@@ -448,10 +393,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
             purpose_en=(
                 "Blind denoising for sensor and compression noise while preserving "
                 "structural image detail."
-            ),
-            purpose_ku=(
-                "Bêyî ku hûrguliyên wêneyê winda bike, gêjiya sensor û JPEG'ê ya "
-                "nenas paqij dike."
             ),
             approx_size_mb=72,
             license="Apache-2.0",
@@ -472,16 +413,11 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "Used in the deblurring workflow. Note: Currently shares the "
                 "deepinv/Restormer Hugging Face repository with Restormer."
             ),
-            purpose_ku=(
-                "Di pêvajoya zelalkirina wêneyên tarî (deblur) de tê bikaranîn. "
-                "Têbinî: Niha bi Restormer re heman depoya deepinv/Restormer parve dike."
-            ),
             approx_size_mb=105,
             license="MIT",
             commercial_ok=True,
             shared_repo_note_tr="Bu model Restormer ile 'deepinv/Restormer' önbellek deposunu paylaşır.",
             shared_repo_note_en="Shares the 'deepinv/Restormer' cache repository with Restormer.",
-            shared_repo_note_ku="Ev model bi Restormer re depoya cache a 'deepinv/Restormer' parve dike.",
         ),
         ModelCatalogEntry(
             key="swinir",
@@ -497,10 +433,6 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
             purpose_en=(
                 "Swin Transformer restoration model for artifact removal, denoising, "
                 "and detail enhancement."
-            ),
-            purpose_ku=(
-                "Modela Swin Transformer e ji bo paqijkirina şopên JPEG, kêmkirina "
-                "gêjiyê û başkirina hûrguliyan."
             ),
             approx_size_mb=95,
             license="Apache-2.0",

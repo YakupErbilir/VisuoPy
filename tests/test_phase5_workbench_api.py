@@ -143,11 +143,12 @@ def test_settings_preferences_json_and_zip_backup_restore(tmp_path: Path, monkey
     defaults = client.get("/api/settings")
     assert defaults.status_code == 200
     def_prefs = defaults.json()["preferences"]
-    assert def_prefs["accent_preset"] == "cobalt"
+    assert def_prefs["accent_preset"] == "iris"
     assert def_prefs["surface_style"] == "glass"
     assert def_prefs["corner_radius"] == "balanced"
     assert def_prefs["icon_style"] == "chromatic"
     assert def_prefs["glow_intensity"] == "subtle"
+    assert def_prefs["ambient_fx"] == "both"
 
     upd = client.put(
         "/api/settings",
@@ -156,11 +157,12 @@ def test_settings_preferences_json_and_zip_backup_restore(tmp_path: Path, monkey
                 "startup_panel": "morph",
                 "density": "compact",
                 "toast_duration_ms": 6000,
-                "accent_preset": "iris",
+                "accent_preset": "cobalt",
                 "surface_style": "liquid",
                 "corner_radius": "soft",
                 "icon_style": "mono",
                 "glow_intensity": "vivid",
+                "ambient_fx": "synaptic",
                 "keybindings": {"command_palette": "Ctrl+P"},
             }
         },
@@ -170,11 +172,12 @@ def test_settings_preferences_json_and_zip_backup_restore(tmp_path: Path, monkey
     assert s["preferences"]["startup_panel"] == "morph"
     assert s["preferences"]["density"] == "compact"
     assert s["preferences"]["toast_duration_ms"] == 6000
-    assert s["preferences"]["accent_preset"] == "iris"
+    assert s["preferences"]["accent_preset"] == "cobalt"
     assert s["preferences"]["surface_style"] == "liquid"
     assert s["preferences"]["corner_radius"] == "soft"
     assert s["preferences"]["icon_style"] == "mono"
     assert s["preferences"]["glow_intensity"] == "vivid"
+    assert s["preferences"]["ambient_fx"] == "synaptic"
     assert s["preferences"]["keybindings"]["command_palette"] == "Ctrl+P"
     assert "config_dir" in s["directories"]
 

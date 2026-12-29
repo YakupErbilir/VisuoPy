@@ -1,4 +1,4 @@
-export type Lang = "tr" | "en" | "ku";
+export type Lang = "tr" | "en";
 export type ThemeMode = "darkroom" | "daylight";
 export type FileMode = "single" | "batch";
 export type LogLevel = "info" | "success" | "warn" | "error";
@@ -7,6 +7,7 @@ export type SurfaceStyle = "flat" | "glass" | "liquid";
 export type CornerRadius = "sharp" | "balanced" | "soft";
 export type IconStyle = "chromatic" | "mono";
 export type GlowIntensity = "off" | "subtle" | "vivid";
+export type AmbientFxMode = "off" | "waves" | "synaptic" | "both";
 
 export interface LogEntry {
   id: number;
@@ -61,14 +62,12 @@ export interface ModelItem {
   used_in_features: string[];
   purpose_tr: string;
   purpose_en: string;
-  purpose_ku: string;
   approx_size_mb: number;
   license: string;
   commercial_ok: boolean;
   recommended: boolean;
   shared_repo_note_tr: string;
   shared_repo_note_en: string;
-  shared_repo_note_ku: string;
   installed: boolean;
   cache_dir: string;
   size_bytes: number;
@@ -172,6 +171,7 @@ export interface AppPreferences {
   corner_radius: CornerRadius;
   icon_style: IconStyle;
   glow_intensity: GlowIntensity;
+  ambient_fx?: AmbientFxMode;
   toast_enabled: boolean;
   toast_duration_ms: number;
   table_row_cap: number;
@@ -639,10 +639,8 @@ export interface PythonTemplateItem {
   tags: string[];
   title_tr: string;
   title_en: string;
-  title_ku: string;
   desc_tr: string;
   desc_en: string;
-  desc_ku: string;
   code: string;
 }
 

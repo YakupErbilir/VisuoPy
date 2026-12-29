@@ -1,19 +1,17 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import * as Popover from "@radix-ui/react-popover";
+import { FolderOpen, RefreshCw, X } from "lucide-react";
 import {
-  Activity,
-  Bell,
-  FileImage,
-  FolderOpen,
-  HelpCircle,
-  Layers,
-  Moon,
-  RefreshCw,
-  Search,
-  Sun,
-  X,
-} from "lucide-react";
+  HarmonicBatchIcon,
+  HarmonicBellIcon,
+  HarmonicGuideIcon,
+  HarmonicMoonIcon,
+  HarmonicPulseIcon,
+  HarmonicSearchIcon,
+  HarmonicSingleIcon,
+  HarmonicSunIcon,
+} from "../common/NeuroIcons";
 import { useWorkbench } from "../../context/WorkbenchContext";
 import { SUPPORTED_LANGS, useI18n } from "../../i18n";
 import { NAV_GROUPS } from "./navConfig";
@@ -77,6 +75,15 @@ export const TopUtilityBar: React.FC = () => {
     (j) => j.status === "running" || j.status === "queued"
   ).length;
 
+  const prevUnreadRef = useRef(unreadCount);
+  const [bellChimeKey, setBellChimeKey] = useState(0);
+  useEffect(() => {
+    if (unreadCount > prevUnreadRef.current) {
+      setBellChimeKey((k) => k + 1);
+    }
+    prevUnreadRef.current = unreadCount;
+  }, [unreadCount]);
+
   const isSingle = fileMode === "single";
 
   return (
@@ -122,23 +129,24 @@ export const TopUtilityBar: React.FC = () => {
 
       {/* Right utility actions */}
       <div className="flex items-center gap-2">
-        {/* Larger Kinetic Single / Batch Mode Switch with color spectrum morph */}
+        {/* Larger Kinetic Single / Batch Mode Switch with liquid glass depth */}
         <div
-          className="ui-radius-pill relative flex h-8 items-center border p-0.5 transition-shadow"
+          className="ui-radius-pill relative flex h-8 items-center border p-0.5 backdrop-blur-md transition-shadow"
           style={{
-            backgroundColor: "color-mix(in srgb, var(--bg-canvas) 82%, transparent)",
+            backgroundColor: "var(--liquid-btn-bg)",
+            backgroundImage: "var(--liquid-specular)",
             borderColor: isSingle
-              ? "color-mix(in srgb, var(--single-accent) 42%, var(--border-strong))"
-              : "color-mix(in srgb, var(--accent) 42%, var(--border-strong))",
+              ? "color-mix(in srgb, var(--single-accent) 44%, var(--liquid-border))"
+              : "color-mix(in srgb, var(--accent) 44%, var(--liquid-border))",
             boxShadow: isSingle
-              ? "0 0 14px -4px color-mix(in srgb, var(--single-accent) calc(var(--glow-alpha) * 100%), transparent)"
-              : "0 0 14px -4px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 100%), transparent)",
+              ? "inset 0 1px 0 var(--glass-highlight), 0 0 14px -4px color-mix(in srgb, var(--single-accent) calc(var(--glow-alpha) * 100%), transparent)"
+              : "inset 0 1px 0 var(--glass-highlight), 0 0 14px -4px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 100%), transparent)",
           }}
         >
           {(
             [
-              { id: "single" as const, label: dict.desktop.modeSingle, Icon: FileImage },
-              { id: "batch" as const, label: dict.desktop.modeBatch, Icon: Layers },
+              { id: "single" as const, label: dict.desktop.modeSingle, Icon: HarmonicSingleIcon },
+              { id: "batch" as const, label: dict.desktop.modeBatch, Icon: HarmonicBatchIcon },
             ]
           ).map((opt) => {
             const active = fileMode === opt.id;
@@ -181,14 +189,12 @@ export const TopUtilityBar: React.FC = () => {
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
-          className="surface-transition tactile-press ui-radius-md flex h-7.5 items-center gap-2 border px-2.5 text-[11.5px] hover:border-[var(--border-strong)]"
+          className="btn-liquid tactile-press ui-radius-md flex h-7.5 items-center gap-2 border px-2.5 text-[11.5px]"
           style={{
-            backgroundColor: "color-mix(in srgb, var(--bg-canvas) 75%, transparent)",
-            borderColor: "var(--border-hairline)",
             color: "var(--text-secondary)",
           }}
         >
-          <Search className="h-3.5 w-3.5" />
+          <HarmonicSearchIcon className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">{dict.common.search}</span>
           <kbd
             className="font-mono-num ui-radius-sm hidden border px-1 text-[10px] md:inline"
@@ -210,14 +216,16 @@ export const TopUtilityBar: React.FC = () => {
             <button
               type="button"
               title={dict.desktop.notificationsTitle}
-              className="surface-transition tactile-press ui-radius-md relative flex h-7.5 w-7.5 items-center justify-center border"
+              className="btn-liquid tactile-press ui-radius-md relative flex h-7.5 w-7.5 items-center justify-center border"
               style={{
-                backgroundColor: "color-mix(in srgb, var(--bg-canvas) 75%, transparent)",
-                borderColor: unreadCount > 0 ? "var(--accent)" : "var(--border-hairline)",
+                borderColor: unreadCount > 0 ? "var(--accent)" : undefined,
                 color: unreadCount > 0 ? "var(--text-primary)" : "var(--text-secondary)",
               }}
             >
-              <Bell className="h-3.5 w-3.5" />
+              <HarmonicBellIcon
+                key={bellChimeKey}
+                className={`h-3.5 w-3.5 ${bellChimeKey > 0 ? "bell-chime" : ""}`}
+              />
               {unreadCount > 0 && (
                 <span
                   className="font-mono-num absolute -right-1 -top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-0.5 text-[9px] font-bold text-white"
@@ -232,9 +240,8 @@ export const TopUtilityBar: React.FC = () => {
             <Popover.Content
               align="end"
               sideOffset={8}
-              className="glass-popover z-50 w-[328px] border p-3"
+              className="liquid-menu z-50 w-[328px] border p-3"
               style={{
-                borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
               }}
             >
@@ -317,13 +324,10 @@ export const TopUtilityBar: React.FC = () => {
             <button
               type="button"
               title={dict.common.activeJobs}
-              className="surface-transition tactile-press ui-radius-md relative flex h-7.5 items-center gap-1.5 border px-2 text-[11.5px]"
+              className="btn-liquid tactile-press ui-radius-md relative flex h-7.5 items-center gap-1.5 border px-2 text-[11.5px]"
               style={{
-                backgroundColor:
-                  activeJobCount > 0
-                    ? "var(--accent-soft)"
-                    : "color-mix(in srgb, var(--bg-canvas) 75%, transparent)",
-                borderColor: activeJobCount > 0 ? "var(--accent)" : "var(--border-hairline)",
+                backgroundColor: activeJobCount > 0 ? "var(--accent-soft)" : undefined,
+                borderColor: activeJobCount > 0 ? "var(--accent)" : undefined,
                 color: activeJobCount > 0 ? "var(--accent)" : "var(--text-secondary)",
               }}
             >
@@ -332,7 +336,9 @@ export const TopUtilityBar: React.FC = () => {
                   <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--accent)" }} />
                 </span>
               )}
-              <Activity className="h-3.5 w-3.5" />
+              <HarmonicPulseIcon
+                className={`h-3.5 w-3.5 ${activeJobCount > 0 ? "pulse-wave-active" : ""}`}
+              />
               <span className="font-mono-num font-semibold">{activeJobCount}</span>
             </button>
           </Popover.Trigger>
@@ -340,9 +346,8 @@ export const TopUtilityBar: React.FC = () => {
             <Popover.Content
               align="end"
               sideOffset={8}
-              className="glass-popover z-50 w-[332px] border p-3"
+              className="liquid-menu z-50 w-[332px] border p-3"
               style={{
-                borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
               }}
             >
@@ -463,14 +468,12 @@ export const TopUtilityBar: React.FC = () => {
           type="button"
           onClick={() => setTheme(theme === "darkroom" ? "daylight" : "darkroom")}
           title={dict.common.toggleTheme}
-          className="surface-transition tactile-press ui-radius-md flex h-7.5 w-7.5 items-center justify-center border hover:border-[var(--border-strong)]"
+          className="btn-liquid tactile-press ui-radius-md flex h-7.5 w-7.5 items-center justify-center border"
           style={{
-            backgroundColor: "color-mix(in srgb, var(--bg-canvas) 75%, transparent)",
-            borderColor: "var(--border-hairline)",
             color: theme === "darkroom" ? "var(--group-system)" : "var(--accent)",
           }}
         >
-          {theme === "darkroom" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          {theme === "darkroom" ? <HarmonicSunIcon className="h-3.5 w-3.5" /> : <HarmonicMoonIcon className="h-3.5 w-3.5" />}
         </button>
 
         {/* Panel Guide Drawer Button */}
@@ -478,14 +481,12 @@ export const TopUtilityBar: React.FC = () => {
           type="button"
           onClick={() => setHelpOpen(true)}
           title={dict.common.panelGuide}
-          className="surface-transition tactile-press ui-radius-md flex h-7.5 items-center gap-1 border px-2 text-[11.5px] hover:border-[var(--border-strong)]"
+          className="btn-liquid tactile-press ui-radius-md flex h-7.5 items-center gap-1 border px-2 text-[11.5px]"
           style={{
-            backgroundColor: "color-mix(in srgb, var(--bg-canvas) 75%, transparent)",
-            borderColor: "var(--border-hairline)",
             color: "var(--text-secondary)",
           }}
         >
-          <HelpCircle className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+          <HarmonicGuideIcon className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
           <span className="hidden lg:inline">{dict.common.panelGuide}</span>
         </button>
 

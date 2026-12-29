@@ -10,6 +10,7 @@ import React, {
 import { api, subscribeJobProgress } from "../api/client";
 import type {
   AccentPreset,
+  AmbientFxMode,
   AppPreferences,
   AppSettings,
   FileMode,
@@ -41,11 +42,12 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   density: "normal",
   animations: true,
   motion_profile: "normal",
-  accent_preset: "cobalt",
+  accent_preset: "iris",
   surface_style: "glass",
   corner_radius: "balanced",
   icon_style: "chromatic",
   glow_intensity: "subtle",
+  ambient_fx: "both",
   toast_enabled: true,
   toast_duration_ms: 4500,
   table_row_cap: 5000,
@@ -62,6 +64,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 function readInitialPreferences(): AppPreferences {
   let accent: AccentPreset = DEFAULT_PREFERENCES.accent_preset;
   let surface: SurfaceStyle = DEFAULT_PREFERENCES.surface_style;
+  let ambientFx: AmbientFxMode = DEFAULT_PREFERENCES.ambient_fx ?? "both";
   try {
     const a = window.localStorage.getItem("yerb.accent");
     if (
@@ -78,6 +81,10 @@ function readInitialPreferences(): AppPreferences {
     if (s === "flat" || s === "glass" || s === "liquid") {
       surface = s;
     }
+    const fx = window.localStorage.getItem("visuopy.ambientFx");
+    if (fx === "off" || fx === "waves" || fx === "synaptic" || fx === "both") {
+      ambientFx = fx;
+    }
   } catch {
     // ignore
   }
@@ -85,6 +92,7 @@ function readInitialPreferences(): AppPreferences {
     ...DEFAULT_PREFERENCES,
     accent_preset: accent,
     surface_style: surface,
+    ambient_fx: ambientFx,
     keybindings: { ...DEFAULT_KEYBINDINGS },
   };
 }
@@ -410,7 +418,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [preferences.animations, preferences.motion_profile]);
 
   useEffect(() => {
-    const accent = preferences.accent_preset || "cobalt";
+    const accent = preferences.accent_preset || "iris";
     document.documentElement.setAttribute("data-accent", accent);
     try {
       window.localStorage.setItem("yerb.accent", accent);
@@ -440,6 +448,16 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     document.documentElement.setAttribute("data-glow", preferences.glow_intensity || "subtle");
   }, [preferences.glow_intensity]);
+
+  useEffect(() => {
+    const fx = preferences.ambient_fx || "both";
+    document.documentElement.setAttribute("data-ambient-fx", fx);
+    try {
+      window.localStorage.setItem("visuopy.ambientFx", fx);
+    } catch {
+      // ignore
+    }
+  }, [preferences.ambient_fx]);
 
   const upsertJob = useCallback((rec: JobRecord) => {
     setJobs((prev) => {

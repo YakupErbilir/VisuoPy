@@ -5,6 +5,7 @@ import { CommandPalette } from "./components/common/CommandPalette";
 import { PanelGuideDrawer } from "./components/common/PanelGuideDrawer";
 import { ToastStack } from "./components/common/ToastStack";
 import { DesktopSplash } from "./components/layout/DesktopSplash";
+import { AmbientBackdrop } from "./components/layout/AmbientBackdrop";
 import { DesktopStatusBar } from "./components/layout/DesktopStatusBar";
 import { TopUtilityBar } from "./components/layout/TopUtilityBar";
 import { VerticalNavRail } from "./components/layout/VerticalNavRail";
@@ -164,13 +165,26 @@ export const App: React.FC = () => {
       ? "user"
       : "never";
 
+  const motionProfile = preferences.motion_profile || "normal";
   const panelTransitionDuration =
-    preferences.motion_profile === "expressive" ? 0.2 : 0.13;
+    motionProfile === "expressive" ? 0.22 : motionProfile === "reduced" ? 0.08 : 0.14;
+  const panelInitial =
+    motionProfile === "expressive"
+      ? { opacity: 0, y: 8, scale: 0.992 }
+      : motionProfile === "reduced"
+        ? { opacity: 0 }
+        : { opacity: 0, y: 5 };
+  const panelExit =
+    motionProfile === "expressive"
+      ? { opacity: 0, y: -5, scale: 0.995 }
+      : motionProfile === "reduced"
+        ? { opacity: 0 }
+        : { opacity: 0, y: -3 };
 
   return (
     <MotionConfig reducedMotion={reducedMotionSetting}>
       <div
-        className="app-ambient-canvas flex h-full w-full overflow-hidden"
+        className="app-ambient-canvas relative flex h-full w-full overflow-hidden"
         style={{
           color: "var(--text-primary)",
         }}
@@ -181,45 +195,49 @@ export const App: React.FC = () => {
           }
         }}
       >
-        <VerticalNavRail />
+        <AmbientBackdrop />
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <TopUtilityBar />
+        <div className="relative z-10 flex h-full w-full min-w-0 flex-1 overflow-hidden">
+          <VerticalNavRail />
 
-          {apiError && (
-            <div
-              className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-1.5 text-[11.5px]"
-              style={{
-                backgroundColor: "var(--danger-crimson-soft)",
-                borderColor: "var(--danger-crimson)",
-                color: "var(--danger-crimson)",
-              }}
-            >
-              <span className="truncate">{apiError}</span>
-              <button type="button" onClick={clearApiError}>
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <TopUtilityBar />
 
-          <main className="min-h-0 flex-1 overflow-hidden">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activePanel}
-                className="h-full w-full"
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -3 }}
-                transition={{
-                  duration: panelTransitionDuration,
-                  ease: [0.22, 1, 0.36, 1],
+            {apiError && (
+              <div
+                className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-1.5 text-[11.5px]"
+                style={{
+                  backgroundColor: "var(--danger-crimson-soft)",
+                  borderColor: "var(--danger-crimson)",
+                  color: "var(--danger-crimson)",
                 }}
               >
-                {renderPanel()}
-              </motion.div>
-            </AnimatePresence>
-          </main>
-          <DesktopStatusBar />
+                <span className="truncate">{apiError}</span>
+                <button type="button" onClick={clearApiError}>
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            <main className="min-h-0 flex-1 overflow-hidden">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activePanel}
+                  className="h-full w-full"
+                  initial={panelInitial}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={panelExit}
+                  transition={{
+                    duration: panelTransitionDuration,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  {renderPanel()}
+                </motion.div>
+              </AnimatePresence>
+            </main>
+            <DesktopStatusBar />
+          </div>
         </div>
 
         <PanelGuideDrawer />

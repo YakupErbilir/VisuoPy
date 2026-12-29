@@ -4,10 +4,12 @@ import { api } from "../api/client";
 import type { SystemAboutResponse } from "../api/types";
 import { useWorkbench } from "../context/WorkbenchContext";
 import { useI18n } from "../i18n";
+import { VisuoPyLogo } from "../components/common/VisuoPyLogo";
+import { handleCursorGlowLeave, handleCursorGlowMove } from "../hooks/useCursorGlow";
 
 export const AboutView: React.FC = () => {
   const { openInExplorer } = useWorkbench();
-  const { dict, lang } = useI18n();
+  const { dict } = useI18n();
   const [info, setInfo] = useState<SystemAboutResponse | null>(null);
 
   useEffect(() => {
@@ -40,36 +42,25 @@ export const AboutView: React.FC = () => {
       <div className="mx-auto flex max-w-[920px] flex-col gap-5">
         {/* Hero Card */}
         <section
-          className="glass-card ui-radius-lg flex flex-wrap items-center gap-6 border p-6"
-          style={{
-            borderColor: "var(--border-strong)",
-          }}
+          onPointerMove={handleCursorGlowMove}
+          onPointerLeave={handleCursorGlowLeave}
+          className="liquid-menu cursor-glow-surface ui-radius-lg flex flex-wrap items-center gap-6 border p-6"
         >
           <div
             className="ui-radius-lg flex h-20 w-20 shrink-0 items-center justify-center border"
             style={{
               background: "var(--accent-soft)",
-              borderColor: "color-mix(in srgb, var(--accent) 45%, var(--border-strong))",
-              boxShadow: "0 0 24px -6px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 110%), transparent)",
+              backgroundImage: "var(--liquid-specular)",
+              borderColor: "color-mix(in srgb, var(--accent) 45%, var(--liquid-border))",
+              boxShadow: "inset 0 1px 0 var(--glass-highlight), 0 0 28px -6px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 110%), transparent)",
             }}
           >
-            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="aboutBrandGrad" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="var(--accent)" />
-                  <stop offset="100%" stopColor="var(--accent-2)" />
-                </linearGradient>
-              </defs>
-              <circle cx="22" cy="22" r="14" stroke="url(#aboutBrandGrad)" strokeWidth="2.5" />
-              <line x1="22" y1="3" x2="22" y2="41" stroke="var(--text-muted)" strokeWidth="1.2" />
-              <line x1="3" y1="22" x2="41" y2="22" stroke="var(--text-muted)" strokeWidth="1.2" />
-              <circle cx="22" cy="22" r="3.8" fill="url(#aboutBrandGrad)" />
-            </svg>
+            <VisuoPyLogo size={52} animated />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-3">
               <h2 className="font-display text-[24px] font-semibold">
-                {info?.app_name ?? "YERB Suite"}
+                {info?.app_name ?? "VisuoPy"}
               </h2>
               <span
                 className="font-mono-num ui-radius-pill border px-2.5 py-0.5 text-[11px] font-semibold"
@@ -94,19 +85,12 @@ export const AboutView: React.FC = () => {
               </span>
               <span className="font-mono-num">© {info?.copyright_year ?? "2025-2026"}</span>
             </div>
-            {lang === "ku" && (
-              <p className="mt-2 text-[12px] italic" style={{ color: "var(--accent)" }}>
-                {dict.about.easterKu}
-              </p>
-            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <a
               href={`mailto:${info?.email ?? "yakuperbilir@gmail.com"}`}
-              className="inline-flex h-8 items-center gap-1.5 border px-3 text-[12px] font-medium"
+              className="btn-liquid tactile-press ui-radius-md inline-flex h-8 items-center gap-1.5 border px-3 text-[12px] font-medium"
               style={{
-                backgroundColor: "var(--bg-elevated)",
-                borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
               }}
             >
@@ -117,12 +101,7 @@ export const AboutView: React.FC = () => {
               href={info?.github ?? "https://github.com/yakuperbilir"}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 border px-3 text-[12px] font-medium"
-              style={{
-                backgroundColor: "var(--accent)",
-                borderColor: "var(--accent)",
-                color: "#FFFFFF",
-              }}
+              className="btn-spectrum tactile-press ui-radius-md inline-flex h-8 items-center gap-1.5 border px-3 text-[12px] font-medium"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span>{dict.about.githubLink}</span>

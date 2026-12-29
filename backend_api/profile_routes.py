@@ -528,7 +528,7 @@ def register_profile_and_about_routes(
             {"label": "OpenCLIP", "version": _resolve_lib_version("open-clip-torch", "open_clip")},
         ]
         licenses = [
-            {"name": "YERB Suite", "license": "Proprietary / Lab", "owner": f"© {_COPYRIGHT_YEAR} {_DEVELOPER}"},
+            {"name": "VisuoPy", "license": "Proprietary / Lab", "owner": f"© {_COPYRIGHT_YEAR} {_DEVELOPER}"},
             {"name": "Tauri v2", "license": "Apache 2.0 / MIT", "owner": "Tauri Programme"},
             {"name": "React 19", "license": "MIT", "owner": "Meta Open Source"},
             {"name": "FastAPI", "license": "MIT", "owner": "Sebastián Ramírez"},
@@ -540,7 +540,7 @@ def register_profile_and_about_routes(
             {"name": "Pillow", "license": "HPND", "owner": "Jeffrey A. Clark"},
         ]
         return {
-            "app_name": "YERB Suite",
+            "app_name": "VisuoPy",
             "version": api_version,
             "developer": _DEVELOPER,
             "copyright_year": _COPYRIGHT_YEAR,

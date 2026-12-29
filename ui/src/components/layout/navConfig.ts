@@ -1,28 +1,34 @@
+import type React from "react";
 import {
-  Activity,
-  Calculator,
-  Code2,
-  Cpu,
-  FileSignature,
-  FolderKanban,
-  GitBranch,
-  Hash,
-  Info,
-  Layers,
-  Maximize2,
-  ScanSearch,
-  Settings,
-  SlidersHorizontal,
-  Sparkles,
-  UserCircle2,
-  Wand2,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+  CorticalClassifyIcon,
+  FovealReticleIcon,
+  GaborGratingIcon,
+  HarmonicEnhanceIcon,
+  HarmonicHashIcon,
+  HarmonicInfoIcon,
+  HarmonicModelIcon,
+  HarmonicProfileIcon,
+  HarmonicPulseIcon,
+  HarmonicRenameIcon,
+  HarmonicResizeIcon,
+  HarmonicSettingsIcon,
+  NeuralMorphIcon,
+  NeuroWorkflowIcon,
+  OpticDegreeIcon,
+  PsiCodeIcon,
+  RetinalFocusIcon,
+} from "../common/NeuroIcons";
 import type { PanelId } from "../../api/types";
+
+export type NavIconComponent = React.ComponentType<{
+  className?: string;
+  strokeWidth?: number;
+  style?: React.CSSProperties;
+}>;
 
 export interface NavItemDef {
   id: PanelId;
-  icon: LucideIcon;
+  icon: NavIconComponent;
   aiPanelKey?: string;
 }
 
@@ -35,37 +41,37 @@ export const NAV_GROUPS: NavGroupDef[] = [
   {
     id: "workbench",
     items: [
-      { id: "scenario", icon: GitBranch },
-      { id: "python_lab", icon: Code2 },
+      { id: "scenario", icon: NeuroWorkflowIcon },
+      { id: "python_lab", icon: PsiCodeIcon },
     ],
   },
   {
     id: "stimulusLab",
     items: [
-      { id: "editor", icon: SlidersHorizontal },
-      { id: "smart_studio", icon: Wand2, aiPanelKey: "smart_studio" },
-      { id: "iqe", icon: Sparkles, aiPanelKey: "image_quality_enhancer" },
-      { id: "morph", icon: Layers },
-      { id: "resizer", icon: Maximize2 },
-      { id: "renamer", icon: FileSignature },
+      { id: "editor", icon: GaborGratingIcon },
+      { id: "smart_studio", icon: RetinalFocusIcon, aiPanelKey: "smart_studio" },
+      { id: "iqe", icon: HarmonicEnhanceIcon, aiPanelKey: "image_quality_enhancer" },
+      { id: "morph", icon: NeuralMorphIcon },
+      { id: "resizer", icon: HarmonicResizeIcon },
+      { id: "renamer", icon: HarmonicRenameIcon },
     ],
   },
   {
     id: "analysisAi",
     items: [
-      { id: "analyzer", icon: ScanSearch, aiPanelKey: "analyzer" },
-      { id: "ai_classification", icon: FolderKanban, aiPanelKey: "ai_classification" },
-      { id: "hash", icon: Hash },
-      { id: "calculator", icon: Calculator },
+      { id: "analyzer", icon: FovealReticleIcon, aiPanelKey: "analyzer" },
+      { id: "ai_classification", icon: CorticalClassifyIcon, aiPanelKey: "ai_classification" },
+      { id: "hash", icon: HarmonicHashIcon },
+      { id: "calculator", icon: OpticDegreeIcon },
     ],
   },
   {
     id: "system",
     items: [
-      { id: "models", icon: Cpu },
-      { id: "profile", icon: UserCircle2 },
-      { id: "settings", icon: Settings },
-      { id: "about", icon: Info },
+      { id: "models", icon: HarmonicModelIcon },
+      { id: "profile", icon: HarmonicProfileIcon },
+      { id: "settings", icon: HarmonicSettingsIcon },
+      { id: "about", icon: HarmonicInfoIcon },
     ],
   },
 ];
@@ -111,4 +117,4 @@ export const BACKEND_KEY_TO_PANEL: Record<string, PanelId> = {
   about: "about",
 };
 
-export const PANEL_ACTIVITY_ICON = Activity;
+export const PANEL_ACTIVITY_ICON = HarmonicPulseIcon;

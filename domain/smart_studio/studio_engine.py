@@ -235,7 +235,12 @@ def _get_ort_session(onnx_path: Path, providers: list[str]):
             return _ORT_SESSION_CACHE[key]
         import onnxruntime as ort
 
-        sess = ort.InferenceSession(str(onnx_path), providers=providers)
+        try:
+            sess = ort.InferenceSession(str(onnx_path), providers=providers)
+        except Exception:
+            so = ort.SessionOptions()
+            so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+            sess = ort.InferenceSession(str(onnx_path), sess_options=so, providers=providers)
         _ORT_SESSION_CACHE[key] = sess
         return sess
 
@@ -349,7 +354,8 @@ def _run_bg_transformers(
         mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
         std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
     chw = np.transpose((arr - mean) / std, (2, 0, 1))[None, ...].astype(np.float32)
-    tensor = torch.from_numpy(chw).to(device)
+    model_dtype = next((p.dtype for p in model.parameters()), torch.float32)
+    tensor = torch.from_numpy(chw).to(device=device, dtype=model_dtype)
     with torch.no_grad():
         preds = model(tensor)
         if isinstance(preds, (list, tuple)):
@@ -419,6 +425,44 @@ def compute_raw_bg_alpha(
     snap_dir = _resolve_snapshot_dir(meta.model_id)
     if snap_dir is None:
         raise RuntimeError(f"Yerel model snapshot klasörü okunamadı: {meta.model_id}")
+
+    if meta.key == "inspyrenet":
+        import importlib
+
+        try:
+            tb_mod = importlib.import_module("transparent_background")
+            Remover = getattr(tb_mod, "Remover")
+        except Exception:
+            cfg_path = snap_dir / "config.json"
+            has_model_type = False
+            if cfg_path.is_file():
+                try:
+                    import json as _json
+                    has_model_type = "model_type" in _json.loads(cfg_path.read_text(encoding="utf-8"))
+                except Exception:
+                    has_model_type = False
+            if not has_model_type:
+                raise RuntimeError(
+                    "InSPyReNet modeli için opsiyonel 'transparent-background' paketi gereklidir "
+                    "(pip install transparent-background) veya BiRefNet General / BRIA RMBG-1.4 seçin."
+                )
+        else:
+            pth_weights = sorted(
+                (w for w in weights if w.suffix.lower() in (".pth", ".pt")),
+                key=lambda p: (0 if "ckpt_base" in p.name.lower() else 1, len(str(p))),
+            )
+            ckpt_arg = str(pth_weights[0]) if pth_weights else None
+            explicit = None if device_pref == "auto" else device_pref
+            device = pick_torch_device(explicit)
+            cache_key = (f"inspyrenet::{ckpt_arg}", device)
+            with _SESSION_LOCK:
+                remover = _TORCH_MODEL_CACHE.get(cache_key)
+                if remover is None:
+                    remover = Remover(ckpt=ckpt_arg, device=device) if ckpt_arg else Remover(device=device)
+                    _TORCH_MODEL_CACHE[cache_key] = remover
+            out_rgba = remover.process(rgb_src, type="rgba")
+            return np.asarray(out_rgba.convert("RGBA").getchannel("A"), dtype=np.uint8)
+
     return _run_bg_transformers(rgb_src, snap_dir, meta.model_id, meta.key, device_pref)
 
 
@@ -713,7 +757,10 @@ def inpaint_image_with_mask(
                 f"LaMa AI model ağırlıkları bulunamadı: {lama_id}. "
                 "Ayarlar → AI Model Önbelleği bölümünden indirin."
             )
-        onnx_weights = [w for w in weights if w.suffix.lower() == ".onnx"]
+        onnx_weights = sorted(
+            (w for w in weights if w.suffix.lower() == ".onnx"),
+            key=lambda p: (0 if "fp32" in p.name.lower() else 1, p.name.lower()),
+        )
         if onnx_weights:
             result_rgb = _run_lama_onnx(rgb_u8, mask_u8, onnx_weights[0], device_pref)
         else:

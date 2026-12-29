@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Loader2, RefreshCw, WifiOff } from "lucide-react";
 import { useWorkbench } from "../../context/WorkbenchContext";
 import { useI18n } from "../../i18n";
+import { VisuoPyLogo } from "../common/VisuoPyLogo";
 
 export const DesktopSplash: React.FC = () => {
   const { booting, sidecarOnline, splashDismissed, dismissSplash, retryConnection } =
@@ -34,19 +35,10 @@ export const DesktopSplash: React.FC = () => {
       style={{ backgroundColor: "var(--bg-canvas)" }}
     >
       <div
-        className="flex w-full max-w-[420px] flex-col items-center gap-5 border p-8 text-center"
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-strong)",
-        }}
+        className="liquid-menu flex w-full max-w-[420px] flex-col items-center gap-5 border p-8 text-center"
       >
-        {/* Minimal precision geometric mark */}
-        <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="38" height="38" stroke="var(--border-strong)" strokeWidth="1.5" />
-          <circle cx="21" cy="21" r="10" stroke="var(--accent)" strokeWidth="2" />
-          <line x1="21" y1="6" x2="21" y2="36" stroke="var(--text-muted)" strokeWidth="1" />
-          <line x1="6" y1="21" x2="36" y2="21" stroke="var(--text-muted)" strokeWidth="1" />
-        </svg>
+        {/* VisuoPy scientific emblem */}
+        <VisuoPyLogo size={54} showFrame animated />
 
         <div>
           <h1 className="font-display text-[22px] font-semibold tracking-tight">

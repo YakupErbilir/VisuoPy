@@ -1,16 +1,18 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Activity,
   ChevronDown,
   ChevronUp,
   FolderOpen,
   RefreshCw,
-  Terminal,
   Trash2,
-  User,
   X,
 } from "lucide-react";
+import {
+  HarmonicProfileIcon,
+  HarmonicPulseIcon,
+  HarmonicTerminalIcon,
+} from "../common/NeuroIcons";
 import type { LogLevel } from "../../api/types";
 import { useWorkbench } from "../../context/WorkbenchContext";
 import { useI18n } from "../../i18n";
@@ -81,7 +83,7 @@ export const DesktopStatusBar: React.FC = () => {
               style={{ borderColor: "var(--border-hairline)" }}
             >
               <div className="flex min-w-0 items-center gap-2">
-                <Terminal className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent)" }} />
+                <HarmonicTerminalIcon className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent)" }} />
                 <span className="truncate font-semibold">{dict.desktop.logDrawerTitle}</span>
                 <div
                   className="ui-radius-sm flex items-center border p-0.5"
@@ -233,7 +235,7 @@ export const DesktopStatusBar: React.FC = () => {
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: activeProfile?.color || "var(--accent)" }}
             />
-            <User className="h-3 w-3" />
+            <HarmonicProfileIcon className="h-3 w-3" />
             <span className="max-w-[140px] truncate">
               {activeProfile?.display_name || settings?.active_user || "default"}
             </span>
@@ -246,7 +248,7 @@ export const DesktopStatusBar: React.FC = () => {
               className="font-mono-num inline-flex items-center gap-1 font-semibold"
               style={{ color: "var(--accent)" }}
             >
-              <Activity className="h-3 w-3 animate-pulse" />
+              <HarmonicPulseIcon className="h-3 w-3 animate-pulse" />
               {activeJobCount}
             </span>
           )}
@@ -263,7 +265,7 @@ export const DesktopStatusBar: React.FC = () => {
               color: logDrawerOpen ? "var(--text-primary)" : "var(--text-secondary)",
             }}
           >
-            <Terminal className="h-3 w-3" style={{ color: logDrawerOpen ? "var(--accent)" : undefined }} />
+            <HarmonicTerminalIcon className="h-3 w-3" style={{ color: logDrawerOpen ? "var(--accent)" : undefined }} />
             <span className="font-mono-num">{logs.length}</span>
             <kbd className="hidden text-[9.5px] md:inline" style={{ color: "var(--text-muted)" }}>
               Ctrl+L

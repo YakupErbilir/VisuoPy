@@ -26,10 +26,8 @@ BUILTIN_PYTHON_TEMPLATES: list[dict[str, Any]] = [
         "tags": ["analyzer", "csv", "histogram"],
         "title_tr": "Toplu Optik Analiz + Histogram",
         "title_en": "Batch Optical Analysis + Histogram",
-        "title_ku": "Analîza Optîkî ya Komî + Histogram",
         "desc_tr": "Tüm görsellerin L*, RMS kontrast ve frekans eğimini ölçer; CSV kaydedip L* dağılım grafiği çizer.",
         "desc_en": "Measures L*, RMS contrast, and SF slope across all images; saves CSV and plots an L* histogram.",
-        "desc_ku": "Ji bo hemû wêneyan L*, kontrasta RMS û SF dipîve; CSV tomar dike û grafîka L* çêdike.",
         "code": """# Hazır değişkenler: input_dir, output_dir, files, current_file, params, suite, np, cv2, pd, Image, plt
 rows = []
 if not files:
@@ -62,10 +60,8 @@ else:
         "tags": ["editor", "resize", "cie-lab"],
         "title_tr": "Parlaklık Normalizasyonu + Boyutlandırma",
         "title_en": "Luminance Normalization + Resize",
-        "title_ku": "Normalîzekirina Ronahiyê + Mezinahî",
         "desc_tr": "Görselleri hedef CIE L* parlaklığına getirip kare boyuta kırparak output_dir içine kaydeder.",
         "desc_en": "Normalizes images to target CIE L* and resizes them into output_dir.",
-        "desc_ku": "Wêneyan li gorî CIE L* diguherîne û mezinahiya wan eyar dike.",
         "code": """target_lum = float(params.get("lum_target", 55.0))
 target_size = int(params.get("size", 512))
 
@@ -87,10 +83,8 @@ print(f"Tamamlandı: {len(files)} görsel -> {output_dir}")
         "tags": ["gabor", "psychophysics", "synthetic"],
         "title_tr": "Gabor Uyaran Üreteci (4 Yönelim)",
         "title_en": "Gabor Stimulus Generator (4 Orientations)",
-        "title_ku": "Çêkerê Gaborê (4 Araste)",
         "desc_tr": "Girdi klasörü gerekmeden 0°, 45°, 90° ve 135° Gabor uyaranları üretip PNG olarak kaydeder.",
         "desc_en": "Generates 0°, 45°, 90°, and 135° Gabor gratings without needing input images.",
-        "desc_ku": "Bêyî wêneyên têketinê uyaranên Gabor ên 0°, 45°, 90° û 135° çêdike.",
         "code": """size = int(params.get("size", 256))
 sigma = float(params.get("sigma", 38.0))
 freq = float(params.get("freq", 0.055))
@@ -122,10 +116,8 @@ print(f"{len(angles)} Gabor uyaranı üretildi -> {output_dir}")
         "tags": ["rms", "filter", "split"],
         "title_tr": "RMS Kontrast Eşiğine Göre Ayırma",
         "title_en": "Split Dataset by RMS Contrast Threshold",
-        "title_ku": "Dabeşkirina li gorî Kontrasta RMS",
         "desc_tr": "Görselleri ölçülen RMS kontrast değerine göre high_contrast / low_contrast alt klasörlerine ayırır.",
         "desc_en": "Sorts images into high_contrast / low_contrast subfolders based on measured RMS contrast.",
-        "desc_ku": "Wêneyan li gorî kontrasta RMS dixe peldankên high_contrast / low_contrast.",
         "code": """threshold = float(params.get("min_rms", 0.15))
 rows = []
 
@@ -149,10 +141,8 @@ print(df["bucket"].value_counts().to_dict() if not df.empty else "Görsel yok.")
         "tags": ["fft", "spectrum", "single"],
         "title_tr": "Tekil Görsel 2D FFT Spektrumu",
         "title_en": "Single Image 2D FFT Spectrum",
-        "title_ku": "Spektruma 2D FFT ya Wêneyekê",
         "desc_tr": "Seçili ilk görselin 2D Fourier log-güç spektrumunu ve RGB histogramını yan yana çizer.",
         "desc_en": "Plots the 2D Fourier log-power spectrum alongside the RGB histogram of the first image.",
-        "desc_ku": "Spektruma 2D FFT û histograma RGB ya wêneya yekem li kêleka hev çêdike.",
         "code": """if current_file is None:
     print("Önce bir girdi görseli veya klasör seçin.")
 else:
@@ -187,10 +177,8 @@ else:
         "tags": ["phase-scramble", "fft", "control-stimulus"],
         "title_tr": "Faz Karıştırma (Kontrol Uyaranı & FFT)",
         "title_en": "Phase Scrambling (Control Stimuli & FFT)",
-        "title_ku": "Tevlihevkirina Fazê (Kontrol & FFT)",
         "desc_tr": "Düşük düzey spektrumu koruyarak farklı koherans seviyelerinde fazı karıştırılmış kontrol uyaranları üretir ve FFT eşleşmesini grafikle doğrular.",
         "desc_en": "Generates Fourier phase-scrambled control stimuli across coherence levels while preserving the amplitude spectrum and verifying radial FFT match.",
-        "desc_ku": "Bi parastina spektruma FFT re stimulûsên kontrolê yên bi fazên tevlihev çêdike û hevberkirinê piştrast dike.",
         "code": """# ---------------------------------------------------------------------------
 # 1) FAZ KARIŞTIRMA (FOURIER PHASE SCRAMBLING) — KONTROL UYARANI ÜRETECİ
 # Amaç: Nesne/yüz algısı ve EEG/fMRI deneylerinde görselin düşük düzey
@@ -311,10 +299,8 @@ else:
         "tags": ["clutter", "attention", "heatmap"],
         "title_tr": "Görsel Kalabalıklaşma (Feature Congestion)",
         "title_en": "Visual Clutter (Feature Congestion)",
-        "title_ku": "Qerebalixiya Dîtbarî (Feature Congestion)",
         "desc_tr": "Rosenholtz yaklaşımına benzer çok ölçekli parlaklık, renk ve yönelim yerel varyansını ölçer; ısı haritası ve karşılaştırmalı grafik üretir.",
         "desc_en": "Estimates multi-scale luminance, chromatic, and orientation clutter inspired by Rosenholtz et al., exporting heatmaps, charts, and CSV metrics.",
-        "desc_ku": "Qerebalixiya ronahî, reng û arasteyê dipîve; nexşeya germahiyê, grafîk û tabloya CSV çêdike.",
         "code": """# ---------------------------------------------------------------------------
 # 2) GÖRSEL KALABALIKLAŞMA (VISUAL CLUTTER / FEATURE CONGESTION)
 # Amaç: Görsel arama (visual search) ve dikkat deneylerinde arka planın
@@ -415,10 +401,8 @@ else:
         "tags": ["fovea", "eccentricity", "peripheral"],
         "title_tr": "Foveal–Periferal Görüş & Eksantriklik",
         "title_en": "Foveal–Peripheral Acuity & Eccentricity",
-        "title_ku": "Dîtina Foveal–Perîferal & Eksantrîkî",
         "desc_tr": "Fiksasyon noktasından uzaklaştıkça görme keskinliğinin düşüşünü simüle eder; 4 retinal halka (Fovea → Periferi) için detay kaybını tablolar ve çizer.",
         "desc_en": "Simulates eccentricity-dependent visual acuity falloff from fixation and quantifies high-frequency detail loss across 4 retinal rings.",
-        "desc_ku": "Kêmbûna tûjiya dîtinê ya ji xala fîksasyonê simûle dike û di 4 xelekên retînayî de windabûna detayê dipîve.",
         "code": """# ---------------------------------------------------------------------------
 # 3) FOVEAL–PERİFERAL GÖRÜŞ SİMÜLASYONU & EKSANTRİKLİK ANALİZİ
 # Amaç: Katılımcı bir fiksasyon noktasına bakarken periferal görselin

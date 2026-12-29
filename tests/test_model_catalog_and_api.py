@@ -50,7 +50,6 @@ def test_catalog_contains_all_16_models_and_metadata():
         assert e.model_id.strip()
         assert e.purpose_tr.strip()
         assert e.purpose_en.strip()
-        assert e.purpose_ku.strip()
         assert e.approx_size_mb > 0
         assert e.license.strip()
         assert len(e.used_in_panels) >= 1
@@ -69,7 +68,6 @@ def test_catalog_contains_all_16_models_and_metadata():
     assert restormer is not None and fftformer is not None
     assert restormer.model_id == fftformer.model_id
     assert "Restormer" in fftformer.shared_repo_note_en
-    assert "Restormer" in fftformer.shared_repo_note_ku
 
 
 def test_catalog_readiness_detects_empty_partial_and_valid_artifacts(tmp_path: Path):

@@ -250,7 +250,6 @@ export const IqeView: React.FC = () => {
               const sharedNote = pickLocalized(lang, {
                 tr: m.shared_repo_note_tr,
                 en: m.shared_repo_note_en,
-                ku: m.shared_repo_note_ku,
               });
               return (
                 <div
@@ -280,7 +279,6 @@ export const IqeView: React.FC = () => {
                       description={pickLocalized(lang, {
                         tr: m.purpose_tr,
                         en: m.purpose_en,
-                        ku: m.purpose_ku,
                       })}
                       unit={m.model_id}
                       unitLabel={dict.modelManager.hfRepoId}

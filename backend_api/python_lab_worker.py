@@ -272,25 +272,33 @@ class SuiteContext:
         """Compute deterministic optical/frequency/color/attention metrics."""
         bgr = _coerce_bgr(img)
         h, w = bgr.shape[:2]
-        selected = set(
+        _aliases = {
+            "luminance": "mean_luminance",
+            "blur_metric": "laplacian_var",
+            "blur": "laplacian_var",
+            "color_means": "rgb_means",
+            "saliency": "saliency_itti",
+        }
+        raw_metrics = (
             metrics
             if metrics is not None
             else [
-                "luminance",
+                "mean_luminance",
                 "rms_contrast",
                 "sf_slope",
-                "blur_metric",
+                "laplacian_var",
                 "entropy",
                 "edge_density",
-                "color_means",
+                "rgb_means",
             ]
         )
-        numpy_selected = selected - {"saliency"}
+        selected = {_aliases.get(str(m), str(m)) for m in raw_metrics}
+        numpy_selected = selected - {"saliency_itti"}
         row: dict[str, Any] = {}
         if numpy_selected:
             src_ref = Path(path) if path is not None else Path("<memory.png>")
             row.update(compute_numpy_metrics(numpy_selected, src_ref, bgr))
-        if "saliency" in selected:
+        if "saliency_itti" in selected:
             smap = itti_koch_saliency_numpy(bgr, image_ppd=float(image_ppd))
             row.update(saliency_row_from_map(smap, h, w))
         return {k: _sanitize_json_val(v) for k, v in row.items()}

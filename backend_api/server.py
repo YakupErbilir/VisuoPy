@@ -624,7 +624,7 @@ def create_app(
 ) -> FastAPI:
     """Create and configure the YERB Suite FastAPI sidecar application."""
     app = FastAPI(
-        title="YERB Suite Sidecar API",
+        title="VisuoPy Sidecar API",
         version=_API_VERSION,
     )
     app.add_middleware(
@@ -636,7 +636,7 @@ def create_app(
     )
 
     log_store = LogStore(max_entries=500)
-    log_store.append("info", "sidecar", f"YERB Suite API v{_API_VERSION} ready")
+    log_store.append("info", "sidecar", f"VisuoPy API v{_API_VERSION} ready")
 
     def _on_job_event(level: str, source: str, message: str) -> None:
         log_level: LogLevel = cast(
@@ -1498,11 +1498,12 @@ def create_app(
         "density": "normal",
         "animations": True,
         "motion_profile": "normal",
-        "accent_preset": "cobalt",
+        "accent_preset": "iris",
         "surface_style": "glass",
         "corner_radius": "balanced",
         "icon_style": "chromatic",
         "glow_intensity": "subtle",
+        "ambient_fx": "both",
         "toast_enabled": True,
         "toast_duration_ms": 4500,
         "table_row_cap": 5000,
@@ -1531,8 +1532,13 @@ def create_app(
                     merged_kb[k] = v.strip()
         prefs["keybindings"] = merged_kb
 
+        ui_data = cfg.get("ui", {"theme": "dark", "language": "tr", "font_scale": 1.0})
+        if isinstance(ui_data, dict):
+            ui_data = dict(ui_data)
+            if str(ui_data.get("language", "tr")).strip().lower() not in {"tr", "en"}:
+                ui_data["language"] = "tr"
         return {
-            "ui": cfg.get("ui", {"theme": "dark", "language": "tr", "font_scale": 1.0}),
+            "ui": ui_data,
             "last_folder": cfg.get_last_folder(),
             "window": cfg.get_window_settings(),
             "max_recent_files": cfg.get("max_recent_files", 10),
@@ -1554,6 +1560,8 @@ def create_app(
             current_ui = cfg.get("ui", {})
             merged_ui = dict(current_ui) if isinstance(current_ui, dict) else {}
             merged_ui.update(req.ui)
+            if "language" in merged_ui and str(merged_ui["language"]).strip().lower() not in {"tr", "en"}:
+                merged_ui["language"] = "tr"
             cfg.set("ui", merged_ui)
         if req.last_folder is not None:
             cfg.set_last_folder(req.last_folder)
@@ -1614,7 +1622,7 @@ def create_app(
         return Response(
             content=zip_bytes,
             media_type="application/zip",
-            headers={"Content-Disposition": f'attachment; filename="yerb_backup_{stamp}.zip"'},
+            headers={"Content-Disposition": f'attachment; filename="visuopy_backup_{stamp}.zip"'},
         )
 
     @app.post("/api/settings/restore-zip")
@@ -1815,7 +1823,7 @@ def create_app(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Visual Stimulus Workbench FastAPI backend")
+    parser = argparse.ArgumentParser(description="VisuoPy FastAPI backend")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
     parser.add_argument(

@@ -1,25 +1,22 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { Lang } from "../api/types";
 import { enDict } from "./en";
-import { kuDict } from "./ku";
 import { trDict } from "./tr";
 import type { TranslationDict } from "./types";
 
 const DICTS: Record<Lang, TranslationDict> = {
   tr: trDict,
   en: enDict,
-  ku: kuDict,
 };
 
 export const SUPPORTED_LANGS: { code: Lang; label: string; short: string }[] = [
   { code: "tr", label: "Türkçe", short: "TR" },
   { code: "en", label: "English", short: "EN" },
-  { code: "ku", label: "Kurdî", short: "KU" },
 ];
 
 export function normalizeLang(input: unknown): Lang {
   const s = String(input ?? "").trim().toLowerCase();
-  if (s === "en" || s === "ku" || s === "tr") return s;
+  if (s === "en") return "en";
   return "tr";
 }
 
@@ -35,9 +32,8 @@ export function interpolate(
 
 export function pickLocalized(
   lang: Lang,
-  values: { tr: string; en: string; ku?: string }
+  values: { tr: string; en: string }
 ): string {
-  if (lang === "ku") return values.ku?.trim() || values.en || values.tr;
   if (lang === "en") return values.en || values.tr;
   return values.tr || values.en;
 }
@@ -57,8 +53,11 @@ export const I18nProvider: React.FC<{
 }> = ({ initialLang = "tr", children }) => {
   const [lang, setLangState] = useState<Lang>(() => {
     try {
-      const saved = window.localStorage.getItem("yerb.lang");
-      if (saved === "tr" || saved === "en" || saved === "ku") return saved;
+      const saved =
+        window.localStorage.getItem("visuopy.lang") ??
+        window.localStorage.getItem("yerb.lang");
+      if (saved === "tr" || saved === "en") return saved;
+      if (saved === "ku") return "tr";
     } catch {
       // ignore storage errors
     }
@@ -66,10 +65,11 @@ export const I18nProvider: React.FC<{
   });
 
   const setLang = useCallback((next: Lang) => {
-    setLangState(next);
-    document.documentElement.lang = next;
+    const safe: Lang = next === "en" ? "en" : "tr";
+    setLangState(safe);
+    document.documentElement.lang = safe;
     try {
-      window.localStorage.setItem("yerb.lang", next);
+      window.localStorage.setItem("visuopy.lang", safe);
     } catch {
       // ignore storage errors
     }

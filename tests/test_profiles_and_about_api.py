@@ -157,7 +157,7 @@ def test_notebooks_presets_sharing_and_about(tmp_path: Path, monkeypatch) -> Non
     about = client.get("/api/system/about")
     assert about.status_code == 200
     ab = about.json()
-    assert ab["app_name"] == "YERB Suite"
+    assert ab["app_name"] == "VisuoPy"
     assert "python_version" in ab["runtime"]
     assert len(ab["libraries"]) >= 5
     assert "profiles_dir" in ab["directories"]

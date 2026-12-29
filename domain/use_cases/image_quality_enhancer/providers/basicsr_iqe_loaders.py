@@ -57,49 +57,74 @@ def dual_pixel_task_from_filename(name: str) -> bool:
 
 def load_restormer_bundle_from_path(ckpt: Path) -> tuple[Any, Any, str] | None:
     """
-    Build Restormer + load ``.pth`` / ``.pt`` state dict (params_ema / state_dict / flat keys).
-    ``dual_pixel_task`` is inferred from the file name (``dual_pixel`` substring).
+    Build Restormer (BasicSR if present, else self-contained pure-PyTorch arch)
+    and load ``.pth`` / ``.pt`` state dict (params / params_ema / state_dict / flat).
+    Auto-detects ``BiasFree`` vs ``WithBias`` LayerNorm and input channels.
     """
     Restormer = import_restormer_class()
     if Restormer is None:
-        return None
+        try:
+            from domain.use_cases.image_quality_enhancer.providers.restormer_arch_minimal import (
+                Restormer as MinimalRestormer,
+            )
+
+            Restormer = MinimalRestormer
+        except Exception as e:
+            _logger.debug("Minimal Restormer import failed: %s", e)
+            return None
     try:
         import torch
     except Exception:
         return None
-    dp = dual_pixel_task_from_filename(ckpt.name)
     try:
+        device = pick_torch_device(None)
+        try:
+            state = torch.load(str(ckpt), map_location=device, weights_only=False)
+        except TypeError:
+            state = torch.load(str(ckpt), map_location=device)
+        if isinstance(state, dict):
+            if "params" in state and isinstance(state["params"], dict):
+                state = state["params"]
+            elif "params_ema" in state and isinstance(state["params_ema"], dict):
+                state = state["params_ema"]
+            elif "state_dict" in state and isinstance(state["state_dict"], dict):
+                state = state["state_dict"]
+        cleaned: dict[str, Any] = {}
+        if isinstance(state, dict):
+            for k, v in state.items():
+                nk = str(k)
+                if nk.startswith("module."):
+                    nk = nk[7:]
+                cleaned[nk] = v
+        ln_type = "WithBias" if any("norm1.body.bias" in k for k in cleaned) else "BiasFree"
+        patch_w = cleaned.get("patch_embed.proj.weight")
+        out_w = cleaned.get("output.weight")
+        in_ch = int(patch_w.shape[1]) if patch_w is not None and hasattr(patch_w, "shape") else 3
+        out_ch = int(out_w.shape[0]) if out_w is not None and hasattr(out_w, "shape") else 3
+        dp = (in_ch == 6) or dual_pixel_task_from_filename(ckpt.name)
         model = Restormer(
-            inp_channels=3,
-            out_channels=3,
+            inp_channels=in_ch,
+            out_channels=out_ch,
             dim=48,
             num_blocks=[4, 6, 6, 8],
             num_refinement_blocks=4,
             heads=[1, 2, 4, 8],
             ffn_expansion_factor=2.66,
             bias=False,
-            LayerNorm_type="WithBias",
+            LayerNorm_type=ln_type,
             dual_pixel_task=dp,
         )
-        device = pick_torch_device(None)
-        state = torch.load(str(ckpt), map_location=device)
-        if isinstance(state, dict):
-            if "params_ema" in state and isinstance(state["params_ema"], dict):
-                state = state["params_ema"]
-            elif "state_dict" in state and isinstance(state["state_dict"], dict):
-                state = state["state_dict"]
-        if isinstance(state, dict):
-            cleaned: dict[str, Any] = {}
-            for k, v in state.items():
-                nk = str(k)
-                if nk.startswith("module."):
-                    nk = nk[7:]
-                cleaned[nk] = v
-            model.load_state_dict(cleaned, strict=False)
+        if cleaned:
+            try:
+                model.load_state_dict(cleaned, strict=True)
+            except Exception as strict_exc:
+                _logger.debug("Restormer strict load failed (%s); retrying strict=False", strict_exc)
+                model.load_state_dict(cleaned, strict=False)
         model.to(device=device, dtype=torch.float32)
         model.eval()
         return (torch, model, device)
-    except Exception:
+    except Exception as e:
+        _logger.debug("Restormer bundle load failed for %s: %s", ckpt, e)
         return None
 
 def swinir_kwargs_from_filename(filename: str) -> dict[str, Any] | None:
@@ -159,35 +184,45 @@ def swinir_kwargs_from_filename(filename: str) -> dict[str, Any] | None:
 def load_swinir_bundle_from_path(ckpt: Path) -> tuple[Any, Any, str, int] | None:
     """Returns ``(torch, model, device, window_size)`` for padding."""
     kwargs = swinir_kwargs_from_filename(ckpt.name)
-    if kwargs is None:
-        return None
-    SwinIR = import_swinir_class()
-    if SwinIR is None:
-        return None
+    win = int(kwargs.get("window_size", 8)) if kwargs else 8
     try:
         import torch
     except Exception:
         return None
-    win = int(kwargs.get("window_size", 8))
+    device = pick_torch_device(None)
+
+    SwinIR = import_swinir_class()
+    if SwinIR is not None and kwargs is not None:
+        try:
+            model = SwinIR(**kwargs)
+            state = torch.load(str(ckpt), map_location=device)
+            if isinstance(state, dict):
+                if "params_ema" in state and isinstance(state["params_ema"], dict):
+                    state = state["params_ema"]
+                elif "state_dict" in state and isinstance(state["state_dict"], dict):
+                    state = state["state_dict"]
+            if isinstance(state, dict):
+                cleaned: dict[str, Any] = {}
+                for k, v in state.items():
+                    nk = str(k)
+                    if nk.startswith("module."):
+                        nk = nk[7:]
+                    cleaned[nk] = v
+                model.load_state_dict(cleaned, strict=False)
+            model.to(device=device, dtype=torch.float32)
+            model.eval()
+            return (torch, model, device, win)
+        except Exception as e:
+            _logger.debug("BasicSR SwinIR load failed for %s: %s", ckpt, e)
+
+    # Fallback: load via spandrel (supports official SwinIR checkpoints without basicsr)
     try:
-        model = SwinIR(**kwargs)
-        device = pick_torch_device(None)
-        state = torch.load(str(ckpt), map_location=device)
-        if isinstance(state, dict):
-            if "params_ema" in state and isinstance(state["params_ema"], dict):
-                state = state["params_ema"]
-            elif "state_dict" in state and isinstance(state["state_dict"], dict):
-                state = state["state_dict"]
-        if isinstance(state, dict):
-            cleaned: dict[str, Any] = {}
-            for k, v in state.items():
-                nk = str(k)
-                if nk.startswith("module."):
-                    nk = nk[7:]
-                cleaned[nk] = v
-            model.load_state_dict(cleaned, strict=False)
-        model.to(device=device, dtype=torch.float32)
+        import spandrel  # type: ignore[import-not-found]
+
+        desc = spandrel.ModelLoader(device=device).load_from_file(ckpt)
+        model = desc.model.to(device=device, dtype=torch.float32)
         model.eval()
         return (torch, model, device, win)
-    except Exception:
+    except Exception as e:
+        _logger.debug("Spandrel SwinIR load failed for %s: %s", ckpt, e)
         return None

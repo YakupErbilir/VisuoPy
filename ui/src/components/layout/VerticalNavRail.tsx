@@ -2,11 +2,14 @@ import React, { useState } from "react";
 import { motion } from "motion/react";
 import * as Popover from "@radix-ui/react-popover";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { Check, Lock, PanelLeftClose, PanelLeftOpen, Settings2 } from "lucide-react";
+import { Check, Lock, Settings2 } from "lucide-react";
 import type { UserProfile } from "../../api/types";
 import { useWorkbench } from "../../context/WorkbenchContext";
 import { useI18n } from "../../i18n";
+import { HarmonicRailCollapseIcon, HarmonicRailExpandIcon } from "../common/NeuroIcons";
 import { ProfilePasswordModal } from "../profile/ProfilePasswordModal";
+import { handleCursorGlowLeave, handleCursorGlowMove } from "../../hooks/useCursorGlow";
+import { VisuoPyLogo } from "../common/VisuoPyLogo";
 import { NAV_GROUPS } from "./navConfig";
 
 function groupAccentVar(groupId: string): string {
@@ -92,26 +95,16 @@ export const VerticalNavRail: React.FC = () => {
       >
         <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
           <div
-            className="ui-radius-md flex h-7.5 w-7.5 shrink-0 items-center justify-center border"
+            className="nav-brand-badge ui-radius-md flex h-7.5 w-7.5 shrink-0 items-center justify-center border"
             style={{
-              borderColor: "color-mix(in srgb, var(--accent) 45%, var(--border-strong))",
+              borderColor: "color-mix(in srgb, var(--accent) 45%, var(--liquid-border))",
               background: "var(--accent-soft)",
+              backgroundImage: "var(--liquid-specular)",
               boxShadow:
-                "0 0 14px -4px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 100%), transparent)",
+                "inset 0 1px 0 var(--glass-highlight), 0 0 14px -4px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 100%), transparent)",
             }}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="navBrandGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="var(--accent)" />
-                  <stop offset="100%" stopColor="var(--accent-2)" />
-                </linearGradient>
-              </defs>
-              <circle cx="12" cy="12" r="7.5" stroke="url(#navBrandGrad)" strokeWidth="2.1" />
-              <line x1="12" y1="2" x2="12" y2="22" stroke="var(--text-muted)" strokeWidth="1.2" />
-              <line x1="2" y1="12" x2="22" y2="12" stroke="var(--text-muted)" strokeWidth="1.2" />
-              <circle cx="12" cy="12" r="2.3" fill="url(#navBrandGrad)" />
-            </svg>
+            <VisuoPyLogo size={20} className="vpy-logo-mark" />
           </div>
           {!sidebarCollapsed && (
             <div className="min-w-0">
@@ -166,8 +159,10 @@ export const VerticalNavRail: React.FC = () => {
                       key={item.id}
                       type="button"
                       onClick={() => setActivePanel(item.id)}
+                      onPointerMove={handleCursorGlowMove}
+                      onPointerLeave={handleCursorGlowLeave}
                       aria-current={isActive ? "page" : undefined}
-                      className="surface-transition tactile-press ui-radius-md relative flex h-8 w-full items-center gap-2.5 px-2 text-left"
+                      className="nav-item-btn cursor-glow-surface surface-transition tactile-press ui-radius-md relative flex h-8 w-full items-center gap-2.5 px-2 text-left"
                       style={{
                         color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
                       }}
@@ -178,18 +173,12 @@ export const VerticalNavRail: React.FC = () => {
                         if (!isActive) e.currentTarget.style.backgroundColor = "transparent";
                       }}
                     >
-                      {/* Sliding active pill backdrop */}
+                      {/* Sliding liquid glass active pill backdrop */}
                       {isActive && (
                         <motion.span
                           layoutId="nav-active-pill"
                           transition={{ type: "spring", stiffness: 460, damping: 35 }}
-                          className="ui-radius-md pointer-events-none absolute inset-0 border"
-                          style={{
-                            backgroundColor: "var(--accent-soft)",
-                            borderColor: "color-mix(in srgb, var(--accent) 32%, var(--border-hairline))",
-                            boxShadow:
-                              "0 2px 12px -4px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 90%), transparent)",
-                          }}
+                          className="nav-liquid-pill ui-radius-md pointer-events-none absolute inset-0 border"
                         />
                       )}
                       {/* Luminous 3px gradient left indicator */}
@@ -206,7 +195,7 @@ export const VerticalNavRail: React.FC = () => {
                         />
                       )}
 
-                      <span className="relative z-10 flex h-5 w-5 shrink-0 items-center justify-center">
+                      <span className="nav-icon-glyph relative z-10 flex h-5 w-5 shrink-0 items-center justify-center">
                         <Icon
                           className="h-[16px] w-[16px]"
                           strokeWidth={isActive ? 2.1 : 1.75}
@@ -282,9 +271,8 @@ export const VerticalNavRail: React.FC = () => {
                           <Tooltip.Content
                             side="right"
                             sideOffset={8}
-                            className="glass-popover z-50 border px-2.5 py-1.5 text-[12px] font-medium"
+                            className="liquid-menu z-50 border px-2.5 py-1.5 text-[12px] font-medium"
                             style={{
-                              borderColor: "var(--border-strong)",
                               color: "var(--text-primary)",
                             }}
                           >
@@ -321,16 +309,12 @@ export const VerticalNavRail: React.FC = () => {
             <button
               type="button"
               title={profileName}
-              className="surface-transition tactile-press ui-radius-md flex h-9 w-full items-center gap-2 px-1.5 text-left"
+              className="btn-liquid tactile-press ui-radius-md flex h-9 w-full items-center gap-2 border px-1.5 text-left"
               style={{
-                backgroundColor: switcherOpen ? "var(--bg-elevated)" : "transparent",
+                borderColor: switcherOpen ? "var(--accent)" : "transparent",
+                backgroundColor: switcherOpen ? "var(--liquid-btn-hover)" : "transparent",
+                backgroundImage: switcherOpen ? "var(--liquid-specular)" : "none",
                 color: "var(--text-primary)",
-              }}
-              onMouseEnter={(e) => {
-                if (!switcherOpen) e.currentTarget.style.backgroundColor = "var(--bg-hover)";
-              }}
-              onMouseLeave={(e) => {
-                if (!switcherOpen) e.currentTarget.style.backgroundColor = "transparent";
               }}
             >
               <span
@@ -356,9 +340,8 @@ export const VerticalNavRail: React.FC = () => {
               side="right"
               align="end"
               sideOffset={8}
-              className="glass-popover z-50 w-[236px] border p-1.5"
+              className="liquid-menu z-50 w-[236px] border p-1.5"
               style={{
-                borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
               }}
             >
@@ -424,20 +407,27 @@ export const VerticalNavRail: React.FC = () => {
           type="button"
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
           title={sidebarCollapsed ? dict.common.expandSidebar : dict.common.collapseSidebar}
-          className="surface-transition tactile-press ui-radius-md flex h-8 w-full items-center justify-center gap-2 px-2 text-[11.5px]"
-          style={{ color: "var(--text-secondary)" }}
+          className="btn-liquid tactile-press ui-radius-md flex h-8 w-full items-center justify-center gap-2 border px-2 text-[11.5px]"
+          style={{
+            color: "var(--text-secondary)",
+            borderColor: "transparent",
+            backgroundColor: "transparent",
+            backgroundImage: "none",
+          }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = "var(--bg-hover)";
+            e.currentTarget.style.backgroundColor = "var(--liquid-btn-hover)";
+            e.currentTarget.style.borderColor = "var(--liquid-border)";
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.backgroundColor = "transparent";
+            e.currentTarget.style.borderColor = "transparent";
           }}
         >
           {sidebarCollapsed ? (
-            <PanelLeftOpen className="h-4 w-4" />
+            <HarmonicRailExpandIcon className="h-4 w-4" />
           ) : (
             <>
-              <PanelLeftClose className="h-4 w-4" />
+              <HarmonicRailCollapseIcon className="h-4 w-4" />
               <span className="flex-1 truncate text-left">{dict.common.collapseSidebar}</span>
             </>
           )}

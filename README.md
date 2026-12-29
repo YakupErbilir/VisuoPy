@@ -1,6 +1,6 @@
-# Visual Stimulus Workbench
+# VisuoPy
 
-**Modular Desktop & Web-Ready Platform for Psychophysics, Optical Calibration, Stimulus Editing, and AI-Assisted Visual Analysis**
+**Desktop and web tool for preparing, editing, measuring, and batch-processing visual stimuli**
 
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
@@ -86,8 +86,8 @@ Add `--no-browser` if you do not want a window opened automatically.
 │   │   ├── components/          # Shell, nav rail, status bar, log drawer, canvases, presets
 │   │   ├── context/             # Global workbench state, jobs, logs, profiles, preferences
 │   │   ├── hooks/               # Reusable hooks (e.g. default input/output folders)
-│   │   ├── i18n/                # Full 3-language localization (tr / en / ku)
-│   │   └── views/               # All 15 workbench panels
+│   │   ├── i18n/                # Full 2-language localization (tr / en)
+│   │   └── views/               # All 16 workbench panels
 │   └── src-tauri/               # Tauri v2 native desktop shell & sidecar config
 ├── scripts/                     # Future PyInstaller sidecar & Windows NSIS packaging scripts
 ├── assets/                      # Application icons
@@ -102,30 +102,31 @@ Add `--no-browser` if you do not want a window opened automatically.
 
 ---
 
-## Workbench Modules (15 Panels)
+## Workbench Modules (16 Panels)
 
-1. **Scenario Studio** — Multi-step pipeline builder (list & flow graph), per-step presets, validation, sharing, pre-flight check, `stop_on_error`
-2. **Stimulus Editor** — Optical normalization (CIE L\*, RMS contrast, gamma, RGB, blur/sharpen), padding, Butterworth spatial frequency filters (Mod 0 + physical PPD/cpd), 9 vision-science filters, sequential pipeline, live auto-preview
-3. **Smart Studio** — Background removal (BiRefNet, RMBG-1.4, InSPyReNet, U2-Net), interactive mask brush inpainting (OpenCV Telea/NS, LaMa AI), canvas fitting with quick sizes
-4. **Image Quality Enhancer (IQE)** — Super-resolution, denoising, and deblurring (`aura_sr`, `pft_sr`, `restormer`, `scunet`, `fftformer`, `swinir`) with live before/after preview
-5. **Morph Studio** — Static PNG sequences & dynamic MP4/GIF (ping-pong), live α playback preview, interactive paired landmark editor, alignment, Poisson blending
-6. **Resizer** — Quick scientific/display size presets, aspect-ratio lock, rotation quick angles, batch format conversion
-7. **Renamer** — Rule-based & Excel/CSV renaming, extension filters, template generator, undo support
-8. **Visual Analyzer** — 24 deterministic metrics + 5 optional AI metrics (SigLIP, RT-DETR, EMOTIC, PerceptCLIP, BLIP), EXIF orientation, CSV/XLSX export
-9. **AI Classification** — Rules builder, Excel sheet/column mapping, SigLIP zero-shot labels, RT-DETR detection, dry-run preview & CSV export
-10. **Hash & Duplicate Manager** — MD5/SHA-256 + perceptual hash (pHash), thumbnails, bulk move/delete with confirmation
-11. **Vision Calculator** — PPD, visual angle (57.3 cm rule), eccentricity, frame timing, input lag, live 3s frame-drop test, Michelson/Weber contrast, ambient suitability, Gamma LUT curve, exportable history
-12. **Model Manager** — Optional on-demand Hugging Face model catalog (16 models) with clear per-panel purposes, commercial license notes, and cache management
-13. **User Profiles** — Multi-profile switching with optional password protection, notebooks & research notes, usage stats/history, preset & scenario portability
-14. **Settings** — Searchable 3-tab settings (General & Processing, Appearance & Behavior, conflict-checked Keyboard Shortcuts), ZIP backup/restore, JSON import/export, temp cache cleanup
-15. **About** — Runtime/GPU/ONNX diagnostics, clickable data directories, libraries, and licenses
+1. **Scenario Studio** — Multi-step pipeline builder (list & visual node-flow graph), per-step presets, validation, sharing, pre-flight check, `stop_on_error`
+2. **Python Studio** — Isolated out-of-process Python runtime with built-in `suite.*` SDK, persistent Script Library, CodeMirror 6 editor, Console/Figures/Table outputs, and 8 built-in templates (including Fourier Phase Scrambling, Visual Clutter / Feature Congestion, and Foveal–Peripheral Acuity)
+3. **Stimulus Editor** — Optical normalization (CIE L\*, RMS contrast, gamma, RGB, blur/sharpen), padding, Butterworth spatial frequency filters (Mod 0 + physical PPD/cpd), 9 vision-science filters, sequential pipeline, live auto-preview
+4. **Smart Studio** — Background removal (BiRefNet, RMBG-1.4, InSPyReNet, U2-Net), interactive mask brush inpainting (OpenCV Telea/NS, LaMa AI) with live preview, canvas fitting with quick sizes
+5. **Image Quality Enhancer (IQE)** — Super-resolution, denoising, and deblurring (`aura_sr`, `pft_sr`, `restormer`, `scunet`, `fftformer`, `swinir`) with live before/after preview
+6. **Morph Studio** — Static PNG sequences & dynamic MP4/GIF (ping-pong), live α playback preview, interactive paired landmark editor, alignment, Poisson blending
+7. **Resizer** — Quick scientific/display size presets, aspect-ratio lock, rotation quick angles, batch format conversion
+8. **Renamer** — Rule-based & Excel/CSV renaming, extension filters, template generator, undo support
+9. **Visual Analyzer** — 24 deterministic metrics + 5 optional AI metrics (SigLIP, RT-DETR, EMOTIC, PerceptCLIP, BLIP), EXIF orientation, CSV/XLSX export
+10. **AI Classification** — Rules builder, Excel sheet/column mapping, SigLIP zero-shot labels, RT-DETR detection, dry-run preview & CSV export
+11. **Hash & Duplicate Manager** — MD5/SHA-256 + perceptual hash (pHash), thumbnails, bulk move/delete with confirmation
+12. **Vision Calculator** — PPD, visual angle (57.3 cm rule), eccentricity, frame timing, input lag, live 3s frame-drop test, Michelson/Weber contrast, ambient suitability, Gamma LUT curve, exportable history
+13. **Model Manager** — Optional on-demand Hugging Face model catalog (16 models) with clear per-panel purposes, commercial license notes, and cache management
+14. **User Profiles** — Multi-profile switching with optional password protection, notebooks & research notes, usage stats/history, preset & scenario portability
+15. **Settings** — Searchable 3-tab settings (General & Processing, Appearance & Theme, conflict-checked Keyboard Shortcuts), ZIP backup/restore, JSON import/export, temp cache cleanup
+16. **About** — Runtime/GPU/ONNX diagnostics, clickable data directories, libraries, and licenses
 
 ---
 
 ## Localization & Themes
 
-- **Languages:** Turkish (`tr`), English (`en`), Kurdish (`ku`)
-- **Themes:** Darkroom (dark) & Daylight Lab (light) + High Contrast mode, adjustable font scale, density, and motion profiles
+- **Languages:** Turkish (`tr`), English (`en`)
+- **Theme Engine:** Dark & Light + High Contrast mode, **6 accent palettes** (*Cortical V1* default, *Purkinje Blue*, *Retinal Green*, *Amber*, *Deep Crimson*, *Neutral Gray 18%*), **3 surface finishes** (Flat, Frosted Glass, Liquid Glass), Harmonic Ψ logo & unified custom icon set, corner rounding, glow intensity, font scale, density, and motion profiles
 
 ---
 
