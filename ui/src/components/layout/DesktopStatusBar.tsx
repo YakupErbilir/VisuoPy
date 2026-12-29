@@ -13,6 +13,7 @@ import {
   HarmonicPulseIcon,
   HarmonicTerminalIcon,
 } from "../common/NeuroIcons";
+import { VisuoPyLogo } from "../common/VisuoPyLogo";
 import type { LogLevel } from "../../api/types";
 import { useWorkbench } from "../../context/WorkbenchContext";
 import { useI18n } from "../../i18n";
@@ -209,6 +210,14 @@ export const DesktopStatusBar: React.FC = () => {
         }}
       >
         <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setActivePanel("about")}
+            title={dict.appName}
+            className="tactile-press inline-flex shrink-0 items-center justify-center rounded-[5px] hover:opacity-90"
+          >
+            <VisuoPyLogo size={16} />
+          </button>
           <span className="truncate font-medium" style={{ color: "var(--text-primary)" }}>
             {dict.panels[activePanel]}
           </span>

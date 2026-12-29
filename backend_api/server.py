@@ -1833,6 +1833,14 @@ def create_app(
             if assets_dir.is_dir():
                 app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
+            _no_cache_names = {
+                "index.html",
+                "favicon.ico",
+                "visuopy-logo.svg",
+                "manifest.webmanifest",
+            }
+            _no_cache_headers = {"Cache-Control": "no-store, no-cache, must-revalidate"}
+
             @app.get("/{full_path:path}", include_in_schema=False)
             def serve_spa(full_path: str) -> Response:
                 clean = full_path.lstrip("/")
@@ -1841,8 +1849,13 @@ def create_app(
                 if clean:
                     candidate = (static_root / clean).resolve()
                     if candidate.is_file() and candidate.is_relative_to(static_root):
+                        name = candidate.name.lower()
+                        if name in _no_cache_names or (
+                            name.startswith("icon-") and name.endswith(".png")
+                        ):
+                            return FileResponse(str(candidate), headers=_no_cache_headers)
                         return FileResponse(str(candidate))
-                return FileResponse(str(index_html))
+                return FileResponse(str(index_html), headers=_no_cache_headers)
 
     return app
 

@@ -105,7 +105,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building YERB Suite application");
+        .expect("error while building VisuoPy application");
 
     app.run(|app_handle, event| {
         if let tauri::RunEvent::Exit = event {

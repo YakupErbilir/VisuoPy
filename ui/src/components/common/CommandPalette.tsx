@@ -6,6 +6,7 @@ import {
   HarmonicModelIcon,
   HarmonicSearchIcon,
 } from "./NeuroIcons";
+import { VisuoPyLogo } from "./VisuoPyLogo";
 import { useWorkbench } from "../../context/WorkbenchContext";
 import { pickLocalized, useI18n } from "../../i18n";
 import { NAV_GROUPS } from "../layout/navConfig";
@@ -87,6 +88,7 @@ export const CommandPalette: React.FC = () => {
             className="flex h-11 items-center gap-2.5 border-b px-3"
             style={{ borderColor: "var(--border-hairline)" }}
           >
+            <VisuoPyLogo size={18} className="shrink-0" />
             <HarmonicSearchIcon className="h-4 w-4 shrink-0" style={{ color: "var(--text-muted)" }} />
             <input
               autoFocus

@@ -84,38 +84,33 @@ export const VerticalNavRail: React.FC = () => {
       aria-label={dict.appName}
       className="glass-shell surface-transition relative z-20 flex h-full shrink-0 flex-col border-r"
       style={{
-        width: sidebarCollapsed ? 58 : 228,
+        width: sidebarCollapsed ? 66 : 236,
         borderColor: "var(--border-hairline)",
       }}
     >
-      {/* Brand header with spectrum emblem */}
+      {/* Brand header with prominent Harmonic Ψ emblem */}
       <div
-        className="flex h-[48px] shrink-0 items-center justify-between border-b px-3"
+        className={`flex h-[80px] shrink-0 items-center border-b ${
+          sidebarCollapsed ? "justify-center px-1.5" : "justify-between px-3"
+        }`}
         style={{ borderColor: "var(--border-hairline)" }}
       >
-        <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
-          <div
-            className="nav-brand-badge ui-radius-md flex h-7.5 w-7.5 shrink-0 items-center justify-center border"
-            style={{
-              borderColor: "color-mix(in srgb, var(--accent) 45%, var(--liquid-border))",
-              background: "var(--accent-soft)",
-              backgroundImage: "var(--liquid-specular)",
-              boxShadow:
-                "inset 0 1px 0 var(--glass-highlight), 0 0 14px -4px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 100%), transparent)",
-            }}
-          >
-            <VisuoPyLogo size={20} className="vpy-logo-mark" />
-          </div>
+        <div className="flex min-w-0 items-center gap-3 overflow-hidden">
+          <VisuoPyLogo
+            size={sidebarCollapsed ? 42 : 54}
+            animated
+            className="vpy-logo-mark shrink-0 drop-shadow-[0_6px_18px_rgba(99,102,241,0.48)]"
+          />
           {!sidebarCollapsed && (
             <div className="min-w-0">
               <div
-                className="font-display truncate text-[13.5px] font-semibold leading-tight"
+                className="font-display truncate text-[18px] font-bold leading-tight tracking-tight"
                 style={{ color: "var(--text-primary)" }}
               >
                 {dict.appName}
               </div>
               <div
-                className="truncate text-[10.5px] leading-tight"
+                className="truncate text-[11px] leading-tight"
                 style={{ color: "var(--text-muted)" }}
               >
                 {dict.appTagline}

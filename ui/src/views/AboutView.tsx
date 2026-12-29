@@ -46,17 +46,11 @@ export const AboutView: React.FC = () => {
           onPointerLeave={handleCursorGlowLeave}
           className="liquid-menu cursor-glow-surface ui-radius-lg flex flex-wrap items-center gap-6 border p-6"
         >
-          <div
-            className="ui-radius-lg flex h-20 w-20 shrink-0 items-center justify-center border"
-            style={{
-              background: "var(--accent-soft)",
-              backgroundImage: "var(--liquid-specular)",
-              borderColor: "color-mix(in srgb, var(--accent) 45%, var(--liquid-border))",
-              boxShadow: "inset 0 1px 0 var(--glass-highlight), 0 0 28px -6px color-mix(in srgb, var(--accent) calc(var(--glow-alpha) * 110%), transparent)",
-            }}
-          >
-            <VisuoPyLogo size={52} animated />
-          </div>
+          <VisuoPyLogo
+            size={76}
+            animated
+            className="shrink-0 drop-shadow-[0_8px_24px_rgba(99,102,241,0.35)]"
+          />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-3">
               <h2 className="font-display text-[24px] font-semibold">

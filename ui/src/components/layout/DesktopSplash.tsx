@@ -38,7 +38,15 @@ export const DesktopSplash: React.FC = () => {
         className="liquid-menu flex w-full max-w-[420px] flex-col items-center gap-5 border p-8 text-center"
       >
         {/* VisuoPy scientific emblem */}
-        <VisuoPyLogo size={54} showFrame animated />
+        <div
+          className="relative flex items-center justify-center"
+          style={{
+            filter:
+              "drop-shadow(0 10px 26px color-mix(in srgb, var(--accent) 45%, transparent))",
+          }}
+        >
+          <VisuoPyLogo size={76} showFrame animated />
+        </div>
 
         <div>
           <h1 className="font-display text-[22px] font-semibold tracking-tight">
