@@ -21,6 +21,22 @@ T = TypeVar("T")
 
 _HF_LOG = logging.getLogger("YERB.hf")
 
+
+def _materialized_nosymlink_dir(repo_id: str) -> Path | None:
+    """Return Windows no-symlink materialized fallback directory when populated."""
+    safe = (repo_id or "").strip().replace("/", "--")
+    if not safe:
+        return None
+    cand = resolve_hf_cache_dir() / "_materialized_nosymlink" / safe
+    if not cand.is_dir():
+        return None
+    try:
+        if any(cand.iterdir()):
+            return cand
+    except OSError:
+        return None
+    return None
+
 def _sync_hf_hub_offline_flag(enabled: bool) -> None:
     """Keep huggingface_hub's module-level HF_HUB_OFFLINE constant in sync if loaded."""
     constants_mod = sys.modules.get("huggingface_hub.constants")
@@ -89,6 +105,23 @@ def transformers_from_pretrained(
     Call ``cls.from_pretrained`` with local cache first, then one online attempt.
     """
     label = component_label or getattr(cls, "__name__", "from_pretrained")
+    nosym_dir = _materialized_nosymlink_dir(pretrained_model_name_or_path)
+    if nosym_dir is not None:
+        try:
+            m = cls.from_pretrained(str(nosym_dir), local_files_only=True, **kwargs)
+            _HF_LOG.info(
+                "HF transformers nosymlink local load ok: model=%s path=%s component=%s",
+                pretrained_model_name_or_path,
+                nosym_dir,
+                label,
+            )
+            return m
+        except Exception as e:
+            _HF_LOG.warning(
+                "HF transformers nosymlink load failed for %s (%s); falling back to standard cache",
+                pretrained_model_name_or_path,
+                e,
+            )
     try:
         m = cls.from_pretrained(
             pretrained_model_name_or_path, local_files_only=True, **kwargs
@@ -129,6 +162,17 @@ def hf_hub_download_offline_first(
     from huggingface_hub import hf_hub_download
 
     label = component_label or filename
+    nosym_dir = _materialized_nosymlink_dir(repo_id)
+    if nosym_dir is not None:
+        local_file = nosym_dir / filename
+        if local_file.is_file():
+            _HF_LOG.info(
+                "HF hf_hub_download nosymlink hit: repo=%s file=%s (%s)",
+                repo_id,
+                filename,
+                label,
+            )
+            return str(local_file)
     try:
         p = hf_hub_download(
             repo_id=repo_id, filename=filename, local_files_only=True, **kwargs

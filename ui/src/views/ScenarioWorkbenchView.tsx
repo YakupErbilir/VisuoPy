@@ -47,7 +47,7 @@ type ToolKey = ScenarioToolKey;
 
 const TERMINAL_ONLY = new Set(["ai_classification"]);
 
-const IQE_MODEL_KEYS = ["aura_sr", "pft_sr", "restormer", "scunet", "fftformer", "swinir"] as const;
+const IQE_MODEL_KEYS = ["restormer", "scunet", "swinir", "pft_sr"] as const;
 
 interface LocalStep {
   uid: string;

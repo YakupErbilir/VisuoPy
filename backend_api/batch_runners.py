@@ -33,7 +33,9 @@ from domain.morph.metadata_writer import write_metadata
 from domain.morph.morph_engine import MorphEngine, imread_unicode, imwrite_unicode
 from domain.smart_studio.studio_engine import (
     apply_alpha_matte_rgba,
+    apply_studio_depth_blur,
     compute_raw_bg_alpha,
+    compute_studio_depth_map,
     inpaint_image_with_mask,
     run_studio_pipeline_on_image,
     smart_crop_and_fit_canvas,
@@ -124,6 +126,14 @@ ANALYZER_AI_METRICS: frozenset[str] = frozenset(
         "emotion_emotic",
         "emotion_perceptclip",
         "caption_blip",
+        "caption_florence2",
+        "ocr_florence2",
+        "spatial_florence2",
+        "spatial_grounding_dino",
+        "depth_anything_v2",
+        "similarity_dinov2",
+        "saliency_deepgaze",
+        "memorability_perceptclip",
     }
 )
 
@@ -1119,10 +1129,26 @@ def run_analyzer_job(
         "laplacian_var",
     ]
     metric_set = {str(m).strip() for m in raw_metrics if str(m).strip()}
+    if "caption_blip" in metric_set:
+        metric_set.discard("caption_blip")
+        metric_set.add("caption_florence2")
     want_saliency = "saliency" in metric_set
     numpy_metrics = metric_set & (ANALYZER_DETERMINISTIC_METRICS - {"saliency"})
     ai_requested = metric_set & ANALYZER_AI_METRICS
     siglip_scene_labels = params.get("siglip_scene_labels")
+    florence_spatial_mode = str(params.get("florence_spatial_mode", "od") or "od").strip().lower()
+    raw_gd_queries = params.get("grounding_queries")
+    grounding_queries = (
+        [str(q).strip() for q in raw_gd_queries if str(q).strip()]
+        if isinstance(raw_gd_queries, list)
+        else None
+    )
+    grounding_threshold = max(0.05, min(0.95, float(params.get("grounding_threshold", 0.30) or 0.30)))
+    save_spatial_overlays = bool(params.get("save_spatial_overlays", True))
+    save_visual_maps = bool(params.get("save_visual_maps", True))
+    dinov2_cluster_threshold = max(
+        0.30, min(0.99, float(params.get("dinov2_cluster_threshold", 0.78) or 0.78))
+    )
     export_format = str(params.get("export_format", "both")).strip().lower()
     apply_exif_orientation = bool(params.get("apply_exif_orientation", True))
     max_edge = int(params.get("max_edge", 0) or 0)
@@ -1159,6 +1185,16 @@ def run_analyzer_job(
     rows: list[dict[str, Any]] = []
     errors: list[str] = []
     failed = 0
+    overlay_dir = out_dir / "spatial_overlays"
+    depth_dir = out_dir / "depth_maps"
+    saliency_dir = out_dir / "saliency_maps"
+    spatial_preview: dict[str, Any] | None = None
+    depth_preview: dict[str, Any] | None = None
+    saliency_preview: dict[str, Any] | None = None
+    overlay_paths: list[str] = []
+    dinov2_filenames: list[str] = []
+    dinov2_row_indices: list[int] = []
+    dinov2_vectors: list[np.ndarray] = []
 
     for idx, src in enumerate(files):
         if jobs.is_cancelled(job_id):
@@ -1195,11 +1231,18 @@ def run_analyzer_job(
                         face_cascade=face_cascade,
                     )
                 )
+            itti_smap: np.ndarray | None = None
             if want_saliency:
-                smap = itti_koch_saliency_numpy(bgr, image_ppd=image_ppd)
-                row.update(saliency_row_from_map(smap, h, w))
+                itti_smap = itti_koch_saliency_numpy(bgr, image_ppd=image_ppd)
+                row.update(saliency_row_from_map(itti_smap, h, w))
             if ai_requested and inference_state is not None:
-                merge_vision_semantic_columns_into_row(
+                from domain.use_cases.spatial_layout import (
+                    enrich_detections_with_spatial_metrics,
+                    render_spatial_overlay_png,
+                )
+
+                aux_maps: dict[str, Any] = {}
+                spatial_map = merge_vision_semantic_columns_into_row(
                     row,
                     ai_requested,
                     bgr,
@@ -1208,7 +1251,66 @@ def run_analyzer_job(
                     blip=inference_state.blip_captioner,
                     perceptclip=inference_state.perceptclip_predictor,
                     siglip_scene_labels=siglip_scene_labels,
+                    grounding_dino=getattr(inference_state, "grounding_dino_detector", None),
+                    florence_spatial_mode=florence_spatial_mode,
+                    grounding_queries=grounding_queries,
+                    grounding_threshold=grounding_threshold,
+                    depth_estimator=getattr(inference_state, "depth_estimator", None),
+                    deepgaze_predictor=getattr(inference_state, "deepgaze_predictor", None),
+                    memorability_predictor=getattr(inference_state, "memorability_predictor", None),
+                    itti_saliency_map=itti_smap,
+                    aux_out=aux_maps,
                 )
+                d_map = aux_maps.get("depth_map")
+                if d_map is not None:
+                    from domain.use_cases.vision_semantic.depth_anything_estimator import (
+                        render_depth_colormap_png,
+                    )
+
+                    d_png = render_depth_colormap_png(d_map)
+                    if save_visual_maps:
+                        depth_dir.mkdir(parents=True, exist_ok=True)
+                        (depth_dir / f"{src.stem}_depth.png").write_bytes(d_png)
+                    if depth_preview is None:
+                        depth_preview = {
+                            "filename": src.name,
+                            "overlay_data_url": "data:image/png;base64,"
+                            + base64.b64encode(d_png).decode("ascii"),
+                            "mean": row.get("Depth_Mean"),
+                            "fg_ratio_pct": row.get("Depth_Foreground_Ratio_Pct"),
+                            "center_surround_diff": row.get("Depth_Center_Surround_Diff"),
+                        }
+                dg_map = aux_maps.get("deepgaze_map")
+                if dg_map is not None:
+                    from domain.use_cases.vision_semantic.deepgaze_saliency import (
+                        render_saliency_overlay_png,
+                    )
+
+                    dg_png = render_saliency_overlay_png(bgr, dg_map)
+                    if save_visual_maps:
+                        saliency_dir.mkdir(parents=True, exist_ok=True)
+                        (saliency_dir / f"{src.stem}_deepgaze.png").write_bytes(dg_png)
+                    if saliency_preview is None:
+                        saliency_preview = {
+                            "filename": src.name,
+                            "overlay_data_url": "data:image/png;base64,"
+                            + base64.b64encode(dg_png).decode("ascii"),
+                            "peak_region": row.get("DeepGaze_Peak_Region"),
+                            "entropy_bits": row.get("DeepGaze_Entropy_Bits"),
+                            "center_mass_pct": row.get("DeepGaze_Center_Mass_Pct"),
+                        }
+                if (
+                    "similarity_dinov2" in ai_requested
+                    and getattr(inference_state, "dinov2_embedder", None) is not None
+                ):
+                    try:
+                        pil_rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+                        vec = inference_state.dinov2_embedder.embed(pil_rgb)  # type: ignore[union-attr]
+                        dinov2_filenames.append(src.name)
+                        dinov2_row_indices.append(len(rows))
+                        dinov2_vectors.append(vec)
+                    except Exception as emb_exc:
+                        row["DINOv2_Error"] = str(emb_exc)
                 if (
                     "object_detection" in ai_requested
                     and inference_state.rtdetr_detector is not None
@@ -1219,7 +1321,36 @@ def run_analyzer_job(
                         image_w=w,
                         threshold=det_threshold,
                     )
-                    row.update(rtdetr_detections_row(dets))
+                    row.update(rtdetr_detections_row(dets, image_w=w, image_h=h))
+                    if dets:
+                        spatial_map["rtdetr"] = enrich_detections_with_spatial_metrics(dets, w, h)
+
+                chosen_source = ""
+                chosen_items: list[dict[str, Any]] = []
+                for cand in ("grounding_dino", "florence2", "rtdetr"):
+                    if spatial_map.get(cand):
+                        chosen_source = cand
+                        chosen_items = spatial_map[cand]
+                        break
+                if chosen_items:
+                    overlay_bytes: bytes | None = None
+                    if save_spatial_overlays or spatial_preview is None:
+                        overlay_bytes = render_spatial_overlay_png(bgr, chosen_items)
+                    if save_spatial_overlays and overlay_bytes is not None:
+                        overlay_dir.mkdir(parents=True, exist_ok=True)
+                        ov_path = overlay_dir / f"{src.stem}_spatial.png"
+                        ov_path.write_bytes(overlay_bytes)
+                        overlay_paths.append(str(ov_path))
+                    if spatial_preview is None and overlay_bytes is not None:
+                        spatial_preview = {
+                            "filename": src.name,
+                            "image_w": w,
+                            "image_h": h,
+                            "source": chosen_source,
+                            "overlay_data_url": "data:image/png;base64,"
+                            + base64.b64encode(overlay_bytes).decode("ascii"),
+                            "items": _json_clean_row_value(chosen_items[:25]),
+                        }
             rows.append(row)
         except Exception as exc:
             failed += 1
@@ -1232,7 +1363,39 @@ def run_analyzer_job(
             message=f"Analyzing {src.name} ({idx + 1}/{total})",
         )
 
+    similarity_summary: dict[str, Any] | None = None
     export_paths: list[str] = []
+    if dinov2_vectors:
+        from domain.use_cases.vision_semantic.dinov2_embedder import (
+            analyze_embedding_batch,
+            write_similarity_matrix_csv,
+        )
+
+        emb_mat = np.stack(dinov2_vectors, axis=0)
+        sim_analysis = analyze_embedding_batch(
+            dinov2_filenames,
+            emb_mat,
+            cluster_threshold=dinov2_cluster_threshold,
+        )
+        for r_idx, info in zip(dinov2_row_indices, sim_analysis["per_image"]):
+            rows[r_idx]["DINOv2_Nearest_Neighbor"] = info["nearest_neighbor"]
+            rows[r_idx]["DINOv2_Nearest_Similarity"] = info["nearest_similarity"]
+            rows[r_idx]["DINOv2_Mean_Batch_Similarity"] = info["mean_batch_similarity"]
+            rows[r_idx]["DINOv2_Cluster_ID"] = info["cluster_id"]
+        matrix_csv = write_similarity_matrix_csv(
+            out_dir,
+            dinov2_filenames,
+            sim_analysis["matrix"],
+            embeddings=emb_mat,
+        )
+        export_paths.append(str(matrix_csv))
+        similarity_summary = {
+            "top_pairs": sim_analysis["top_pairs"],
+            "cluster_counts": sim_analysis["cluster_counts"],
+            "matrix_csv_path": str(matrix_csv),
+            "cluster_threshold": sim_analysis["cluster_threshold"],
+        }
+
     if export_format in ("csv", "both"):
         export_paths.append(str(write_scenario_analysis_csv(out_dir, rows)))
     if export_format in ("xlsx", "both"):
@@ -1245,6 +1408,11 @@ def run_analyzer_job(
         "failed": failed,
         "output_dir": str(out_dir),
         "export_paths": export_paths,
+        "overlay_paths": overlay_paths[:50],
+        "spatial_preview": spatial_preview,
+        "depth_preview": depth_preview,
+        "saliency_preview": saliency_preview,
+        "similarity_summary": similarity_summary,
         "columns": columns,
         "preview_rows": safe_preview_rows,
         "errors": errors[:50],
@@ -2616,6 +2784,17 @@ def preview_smart_studio_image(params: dict[str, Any]) -> dict[str, Any]:
             raw_alpha,
             alpha_erode_px=int(params.get("alpha_erode_px", 0) or 0),
             alpha_feather_px=int(params.get("alpha_feather_px", 0) or 0),
+        )
+
+    # Stage 2b: Depth-guided Bokeh Blur (optional, Depth Anything V2)
+    if bool(params.get("enable_depth_blur", False)):
+        dmap = compute_studio_depth_map(current, device_pref=device_pref)
+        current = apply_studio_depth_blur(
+            current,
+            focus_threshold=float(params.get("depth_focus_threshold", 0.45) or 0.45),
+            blur_strength=float(params.get("depth_blur_strength", 12.0) or 12.0),
+            invert_focus=bool(params.get("depth_invert_focus", False)),
+            depth_map=dmap,
         )
 
     # Stage 3: Smart Crop & Canvas Fit

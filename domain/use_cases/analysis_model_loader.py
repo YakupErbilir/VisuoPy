@@ -17,12 +17,22 @@ from typing import AbstractSet, Any, Callable
 import cv2
 
 from domain.use_cases.analyzer_metrics import get_naps_categories
-from domain.use_cases.vision_semantic.loader import load_vision_semantic_predictors
+from domain.use_cases.vision_semantic.loader import (
+    load_grounding_dino_detector,
+    load_phase2_predictors,
+    load_vision_semantic_predictors,
+)
 from domain.use_cases.model_cache_paths import model_cache_dir_for
 from utils.config_manager import (
     check_segmentation_onnx_path,
     default_vision_blip_hf_id,
+    default_vision_deepgaze_hf_id,
+    default_vision_depth_anything_hf_id,
+    default_vision_dinov2_hf_id,
     default_vision_emotic_hf_id,
+    default_vision_florence2_hf_id,
+    default_vision_grounding_dino_hf_id,
+    default_vision_memorability_hf_id,
     default_vision_perceptclip_hf_id,
     default_vision_rtdetr_hf_id,
     default_vision_siglip_hf_id,
@@ -47,6 +57,11 @@ class AnalysisInferenceState:
     blip_captioner: Any | None
     perceptclip_predictor: Any | None
     rtdetr_detector: Any | None
+    grounding_dino_detector: Any | None = None
+    depth_estimator: Any | None = None
+    dinov2_embedder: Any | None = None
+    deepgaze_predictor: Any | None = None
+    memorability_predictor: Any | None = None
 
 def _graceful(panel: str, reason: str, **extra: Any) -> dict[str, Any]:
     return {"panel": panel, "reason": reason, **extra}
@@ -410,11 +425,27 @@ def load_analysis_inference_state(
             emotic_model_id=default_vision_emotic_hf_id(),
             siglip_model_id=default_vision_siglip_hf_id(),
             blip_model_id=default_vision_blip_hf_id(),
+            florence2_model_id=default_vision_florence2_hf_id(),
             perceptclip_repo_id=default_vision_perceptclip_hf_id(),
             stage_callback=on_loading_stage,
         )
     )
     effects.extend(vs_effects)
+
+    grounding_dino_detector: Any | None = None
+    if "spatial_grounding_dino" in selected_metrics:
+        gd_id = default_vision_grounding_dino_hf_id()
+        grounding_dino_detector, gd_effects = load_grounding_dino_detector(gd_id)
+        effects.extend(gd_effects)
+
+    depth_est, dinov2_emb, deepgaze_pred, mem_pred, p2_effects = load_phase2_predictors(
+        selected_metrics,
+        depth_model_id=default_vision_depth_anything_hf_id(),
+        dinov2_model_id=default_vision_dinov2_hf_id(),
+        deepgaze_model_id=default_vision_deepgaze_hf_id(),
+        memorability_model_id=default_vision_memorability_hf_id(),
+    )
+    effects.extend(p2_effects)
 
     state = AnalysisInferenceState(
         face_cascade=face_cascade,
@@ -432,6 +463,11 @@ def load_analysis_inference_state(
         blip_captioner=blip_captioner,
         perceptclip_predictor=perceptclip_predictor,
         rtdetr_detector=rtdetr_detector,
+        grounding_dino_detector=grounding_dino_detector,
+        depth_estimator=depth_est,
+        dinov2_embedder=dinov2_emb,
+        deepgaze_predictor=deepgaze_pred,
+        memorability_predictor=mem_pred,
     )
     return state, effects
 

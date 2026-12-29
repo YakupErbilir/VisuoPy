@@ -543,7 +543,12 @@ def segmentation_stats_row(seg_out: np.ndarray) -> Dict[str, Any]:
         for c, n in zip(unique, counts)}
     return row
 
-def rtdetr_detections_row(detections: list[dict[str, Any]]) -> Dict[str, Any]:
+def rtdetr_detections_row(
+    detections: list[dict[str, Any]],
+    *,
+    image_w: int | None = None,
+    image_h: int | None = None,
+) -> Dict[str, Any]:
     row: Dict[str, Any] = {}
     row["Object_Detection_Count"] = len(detections)
     row["Object_Detections"] = detections[:10]
@@ -558,6 +563,25 @@ def rtdetr_detections_row(detections: list[dict[str, Any]]) -> Dict[str, Any]:
             seen.add(s)
             names.append(s)
     row["Object_Detections_Class_Summary"] = ", ".join(names)
+
+    if image_w is not None and image_h is not None and image_w > 0 and image_h > 0:
+        from domain.use_cases.spatial_layout import (
+            enrich_detections_with_spatial_metrics,
+            summarize_spatial_detections,
+        )
+
+        enriched = enrich_detections_with_spatial_metrics(detections, image_w, image_h)
+        spatial = summarize_spatial_detections(
+            enriched, prefix="Object", image_w=image_w, image_h=image_h
+        )
+        for k in (
+            "Object_Total_Coverage_Pct",
+            "Object_Largest_Label",
+            "Object_Largest_Area_Pct",
+            "Object_Largest_Region",
+            "Object_Mean_Eccentricity_Pct",
+        ):
+            row[k] = spatial[k]
     return row
 
 def classifier_square_size_from_onnx_session(

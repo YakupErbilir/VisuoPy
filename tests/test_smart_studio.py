@@ -24,12 +24,16 @@ def test_smart_studio_models_registered_in_hf_catalog():
     ids = set(vision_hf_model_ids())
     for expected in (
         "ZhengPeng7/BiRefNet",
-        "briaai/RMBG-1.4",
-        "plemeri/InSPyReNet",
-        "flannel/u2net-onnx",
+        "ZhengPeng7/BiRefNet_HR",
         "Carve/LaMa-ONNX",
     ):
         assert expected in ids
+    for removed in (
+        "briaai/RMBG-1.4",
+        "plemeri/InSPyReNet",
+        "flannel/u2net-onnx",
+    ):
+        assert removed not in ids
 
 
 def _px_tuple(img: Image.Image, x: int, y: int) -> tuple[int, ...]:

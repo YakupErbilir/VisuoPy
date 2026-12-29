@@ -88,7 +88,7 @@ def test_sanitize_ai_classification_rules(tmp_path: Path):
 def test_sanitize_iqe_allows_intermediate_step_and_forces_safe_copy():
     rep = sanitize_scenario_step_params(
         "image_quality_enhancer",
-        {"operation_mode": "move", "dry_run": True, "model_key": "aura_sr"},
+        {"operation_mode": "move", "dry_run": True, "model_key": "pft_sr"},
         step_index=0,
         total_steps=2,
     )

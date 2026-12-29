@@ -295,6 +295,12 @@ class AnalyzerJobRequest(BaseModel):
         ]
     )
     siglip_scene_labels: list[str] | None = None
+    florence_spatial_mode: Literal["od", "dense_region"] = "od"
+    grounding_queries: list[str] | None = None
+    grounding_threshold: float = Field(default=0.30, ge=0.05, le=0.95)
+    save_spatial_overlays: bool = True
+    save_visual_maps: bool = True
+    dinov2_cluster_threshold: float = Field(default=0.78, ge=0.30, le=0.99)
     apply_exif_orientation: bool = True
     max_edge: int = Field(default=0, ge=0, le=8192)
     image_ppd: float = Field(default=30.0, gt=0.5, le=300.0)
@@ -330,6 +336,10 @@ class SmartStudioJobRequest(BaseModel):
     bg_model_key: str = "birefnet_general"
     alpha_erode_px: int = Field(default=0, ge=0, le=20)
     alpha_feather_px: int = Field(default=0, ge=0, le=20)
+    enable_depth_blur: bool = False
+    depth_focus_threshold: float = Field(default=0.45, ge=0.05, le=0.95)
+    depth_blur_strength: float = Field(default=12.0, ge=1.0, le=40.0)
+    depth_invert_focus: bool = False
     enable_inpaint: bool = False
     inpaint_mode: str = "opencv_telea"
     inpaint_radius: int = Field(default=5, ge=1, le=25)
@@ -353,6 +363,7 @@ class IqeJobRequest(BaseModel):
     single_file: str | None = None
     output_dir: str = Field(min_length=1)
     model_key: str = "restormer"
+    restormer_task: Literal["denoise", "deblur"] = "denoise"
     tile_size: int = Field(default=512, ge=0, le=2048)
     overlap: int = Field(default=32, ge=0, le=256)
     preclean_strength: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -369,6 +380,7 @@ class IqePreviewRequest(BaseModel):
     input_dir: str | None = None
     max_edge: int = Field(default=512, ge=64, le=1536)
     model_key: str = "restormer"
+    restormer_task: Literal["denoise", "deblur"] = "denoise"
     tile_size: int = Field(default=512, ge=0, le=2048)
     overlap: int = Field(default=32, ge=0, le=256)
     preclean_strength: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -517,6 +529,10 @@ class SmartStudioPreviewRequest(BaseModel):
     bg_model_key: str = "birefnet_general"
     alpha_erode_px: int = Field(default=0, ge=0, le=20)
     alpha_feather_px: int = Field(default=0, ge=0, le=20)
+    enable_depth_blur: bool = False
+    depth_focus_threshold: float = Field(default=0.45, ge=0.05, le=0.95)
+    depth_blur_strength: float = Field(default=12.0, ge=1.0, le=40.0)
+    depth_invert_focus: bool = False
     enable_inpaint: bool = False
     inpaint_mode: str = "opencv_telea"
     inpaint_radius: int = Field(default=5, ge=1, le=25)
@@ -989,6 +1005,9 @@ def create_app(
         if req.enable_inpaint and req.inpaint_mode == "lama_ai":
             if not status_by_key.get("lama_ai", {}).get("installed"):
                 missing.append("lama_ai")
+        if req.enable_depth_blur:
+            if not status_by_key.get("depth_anything_v2", {}).get("installed"):
+                missing.append("depth_anything_v2")
         if missing:
             raise HTTPException(
                 status_code=409,
@@ -1142,6 +1161,9 @@ def create_app(
                 if bool(sp.get("enable_inpaint", False)) and str(sp.get("inpaint_mode", "")) == "lama_ai":
                     if not status_by_key.get("lama_ai", {}).get("installed"):
                         _add_missing(["lama_ai"])
+                if bool(sp.get("enable_depth_blur", False)):
+                    if not status_by_key.get("depth_anything_v2", {}).get("installed"):
+                        _add_missing(["depth_anything_v2"])
             elif tool == "image_quality_enhancer":
                 iqe_key = str(sp.get("model_key", "restormer") or "restormer").strip().lower()
                 r = check_feature_model_readiness(f"image_quality_enhancer.{iqe_key}", cache_dir=cache_dir)
@@ -1217,6 +1239,9 @@ def create_app(
         if req.enable_inpaint and req.inpaint_mode == "lama_ai":
             if not status_by_key.get("lama_ai", {}).get("installed"):
                 missing.append("lama_ai")
+        if req.enable_depth_blur:
+            if not status_by_key.get("depth_anything_v2", {}).get("installed"):
+                missing.append("depth_anything_v2")
         if missing:
             raise HTTPException(
                 status_code=409,

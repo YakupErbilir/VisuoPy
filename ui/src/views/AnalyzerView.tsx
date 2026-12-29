@@ -2,6 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import * as Switch from "@radix-ui/react-switch";
 import { Cpu, Lock, Search, ShieldCheck } from "lucide-react";
 import { api } from "../api/client";
+import type {
+  DepthPreview,
+  SaliencyPreview,
+  SimilaritySummary,
+  SpatialPreview,
+} from "../api/types";
 import { FolderPathField } from "../components/common/FolderPathField";
 import { InfoPopover } from "../components/common/InfoPopover";
 import { JobRunBar } from "../components/common/JobRunBar";
@@ -80,7 +86,14 @@ const AI_FEATURE_MAP = [
   { id: "object_detection", modelKey: "rtdetr" },
   { id: "emotion_emotic", modelKey: "emotic" },
   { id: "emotion_perceptclip", modelKey: "perceptclip" },
-  { id: "caption_blip", modelKey: "blip" },
+  { id: "memorability_perceptclip", modelKey: "perceptclip_memorability" },
+  { id: "caption_florence2", modelKey: "florence2" },
+  { id: "ocr_florence2", modelKey: "florence2" },
+  { id: "spatial_florence2", modelKey: "florence2" },
+  { id: "spatial_grounding_dino", modelKey: "grounding_dino" },
+  { id: "depth_anything_v2", modelKey: "depth_anything_v2" },
+  { id: "saliency_deepgaze", modelKey: "deepgaze_iie" },
+  { id: "similarity_dinov2", modelKey: "dinov2" },
 ] as const;
 
 const LabSwitch: React.FC<{
@@ -136,6 +149,12 @@ export const AnalyzerView: React.FC = () => {
   const [imagePpd, setImagePpd] = useState(30);
   const [siglipPrompts, setSiglipPrompts] = useState("");
   const [detThreshold, setDetThreshold] = useState(0.35);
+  const [florenceSpatialMode, setFlorenceSpatialMode] = useState<"od" | "dense_region">("od");
+  const [groundingQueries, setGroundingQueries] = useState("");
+  const [groundingThreshold, setGroundingThreshold] = useState(0.3);
+  const [saveSpatialOverlays, setSaveSpatialOverlays] = useState(true);
+  const [saveVisualMaps, setSaveVisualMaps] = useState(true);
+  const [dinov2ClusterThreshold, setDinov2ClusterThreshold] = useState(0.78);
   const [metricSearch, setMetricSearch] = useState("");
 
   const [detEnabled, setDetEnabled] = useState<Record<string, boolean>>({
@@ -166,6 +185,26 @@ export const AnalyzerView: React.FC = () => {
   const exportPaths = Array.isArray(activeJob?.result?.export_paths)
     ? (activeJob.result.export_paths as string[])
     : [];
+  const spatialPreview =
+    activeJob?.result?.spatial_preview &&
+    typeof activeJob.result.spatial_preview === "object"
+      ? (activeJob.result.spatial_preview as SpatialPreview)
+      : null;
+  const depthPreview =
+    activeJob?.result?.depth_preview &&
+    typeof activeJob.result.depth_preview === "object"
+      ? (activeJob.result.depth_preview as DepthPreview)
+      : null;
+  const saliencyPreview =
+    activeJob?.result?.saliency_preview &&
+    typeof activeJob.result.saliency_preview === "object"
+      ? (activeJob.result.saliency_preview as SaliencyPreview)
+      : null;
+  const similaritySummary =
+    activeJob?.result?.similarity_summary &&
+    typeof activeJob.result.similarity_summary === "object"
+      ? (activeJob.result.similarity_summary as SimilaritySummary)
+      : null;
 
   const summaryKpis = useMemo(() => {
     if (previewRows.length === 0) return null;
@@ -197,6 +236,10 @@ export const AnalyzerView: React.FC = () => {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
+    const parsedGdQueries = groundingQueries
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     try {
       const res = await api.runAnalyzer({
         input_dir: fileMode === "batch" ? inputDir.trim() : "",
@@ -204,6 +247,12 @@ export const AnalyzerView: React.FC = () => {
         output_dir: outputDir.trim(),
         metrics: allSelectedMetrics,
         siglip_scene_labels: parsedPrompts.length > 0 ? parsedPrompts : undefined,
+        florence_spatial_mode: florenceSpatialMode,
+        grounding_queries: parsedGdQueries.length > 0 ? parsedGdQueries : undefined,
+        grounding_threshold: groundingThreshold,
+        save_spatial_overlays: saveSpatialOverlays,
+        save_visual_maps: saveVisualMaps,
+        dinov2_cluster_threshold: dinov2ClusterThreshold,
         apply_exif_orientation: applyExif,
         max_edge: maxEdge,
         image_ppd: imagePpd,
@@ -522,21 +571,148 @@ export const AnalyzerView: React.FC = () => {
                     )}
 
                     {feat.id === "object_detection" && isOn && (
+                      <div className="flex flex-wrap items-center gap-4 pl-1 text-[11.5px]">
+                        <label className="flex items-center gap-3">
+                          <span style={{ color: "var(--text-muted)" }}>
+                            {dict.phase3.rtdetrThreshold}:
+                          </span>
+                          <input
+                            type="range"
+                            min={0.05}
+                            max={0.95}
+                            step={0.05}
+                            value={detThreshold}
+                            onChange={(e) => setDetThreshold(Number(e.target.value))}
+                            className="w-36 accent-[var(--accent)]"
+                          />
+                          <span className="font-mono-num font-medium">
+                            {detThreshold.toFixed(2)}
+                          </span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={saveSpatialOverlays}
+                            onChange={(e) => setSaveSpatialOverlays(e.target.checked)}
+                            className="accent-[var(--accent)]"
+                          />
+                          <span style={{ color: "var(--text-secondary)" }}>
+                            {dict.phase3.saveSpatialOverlays}
+                          </span>
+                        </label>
+                      </div>
+                    )}
+
+                    {feat.id === "spatial_florence2" && isOn && (
+                      <div className="flex flex-wrap items-center gap-4 pl-1 text-[11.5px]">
+                        <label className="flex items-center gap-2">
+                          <span style={{ color: "var(--text-muted)" }}>
+                            {dict.phase3.florenceModeLabel}:
+                          </span>
+                          <select
+                            value={florenceSpatialMode}
+                            onChange={(e) =>
+                              setFlorenceSpatialMode(
+                                e.target.value === "dense_region" ? "dense_region" : "od"
+                              )
+                            }
+                            className="h-7 border bg-[var(--bg-canvas)] px-2 text-[11.5px] outline-none"
+                            style={{ borderColor: "var(--border-hairline)" }}
+                          >
+                            <option value="od">{dict.phase3.florenceModeOd}</option>
+                            <option value="dense_region">{dict.phase3.florenceModeDense}</option>
+                          </select>
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={saveSpatialOverlays}
+                            onChange={(e) => setSaveSpatialOverlays(e.target.checked)}
+                            className="accent-[var(--accent)]"
+                          />
+                          <span style={{ color: "var(--text-secondary)" }}>
+                            {dict.phase3.saveSpatialOverlays}
+                          </span>
+                        </label>
+                      </div>
+                    )}
+
+                    {feat.id === "spatial_grounding_dino" && isOn && (
+                      <div className="flex flex-col gap-2 pl-1 text-[11.5px]">
+                        <label className="flex flex-col gap-1">
+                          <span style={{ color: "var(--text-muted)" }}>
+                            {dict.phase3.groundingQueriesLabel}
+                          </span>
+                          <input
+                            value={groundingQueries}
+                            onChange={(e) => setGroundingQueries(e.target.value)}
+                            placeholder={dict.phase3.groundingQueriesPlaceholder}
+                            className="h-8 border bg-[var(--bg-canvas)] px-2.5 text-[12px] outline-none"
+                            style={{ borderColor: "var(--border-hairline)" }}
+                          />
+                        </label>
+                        <div className="flex flex-wrap items-center gap-4">
+                          <label className="flex items-center gap-3">
+                            <span style={{ color: "var(--text-muted)" }}>
+                              {dict.phase3.groundingThresholdLabel}:
+                            </span>
+                            <input
+                              type="range"
+                              min={0.05}
+                              max={0.95}
+                              step={0.05}
+                              value={groundingThreshold}
+                              onChange={(e) => setGroundingThreshold(Number(e.target.value))}
+                              className="w-36 accent-[var(--accent)]"
+                            />
+                            <span className="font-mono-num font-medium">
+                              {groundingThreshold.toFixed(2)}
+                            </span>
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={saveSpatialOverlays}
+                              onChange={(e) => setSaveSpatialOverlays(e.target.checked)}
+                              className="accent-[var(--accent)]"
+                            />
+                            <span style={{ color: "var(--text-secondary)" }}>
+                              {dict.phase3.saveSpatialOverlays}
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                    )}
+                    {(feat.id === "depth_anything_v2" || feat.id === "saliency_deepgaze") && isOn && (
+                      <label className="flex items-center gap-2 pl-1 text-[11.5px]">
+                        <input
+                          type="checkbox"
+                          checked={saveVisualMaps}
+                          onChange={(e) => setSaveVisualMaps(e.target.checked)}
+                          className="accent-[var(--accent)]"
+                        />
+                        <span style={{ color: "var(--text-secondary)" }}>
+                          {dict.phase3.saveVisualMaps}
+                        </span>
+                      </label>
+                    )}
+
+                    {feat.id === "similarity_dinov2" && isOn && (
                       <label className="flex items-center gap-3 pl-1 text-[11.5px]">
                         <span style={{ color: "var(--text-muted)" }}>
-                          {dict.phase3.rtdetrThreshold}:
+                          {dict.phase3.dinov2ClusterThreshold}:
                         </span>
                         <input
                           type="range"
-                          min={0.05}
-                          max={0.95}
-                          step={0.05}
-                          value={detThreshold}
-                          onChange={(e) => setDetThreshold(Number(e.target.value))}
-                          className="w-40 accent-[var(--accent)]"
+                          min={0.3}
+                          max={0.99}
+                          step={0.02}
+                          value={dinov2ClusterThreshold}
+                          onChange={(e) => setDinov2ClusterThreshold(Number(e.target.value))}
+                          className="w-36 accent-[var(--accent)]"
                         />
                         <span className="font-mono-num font-medium">
-                          {detThreshold.toFixed(2)}
+                          {dinov2ClusterThreshold.toFixed(2)}
                         </span>
                       </label>
                     )}
@@ -615,6 +791,167 @@ export const AnalyzerView: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+            </section>
+          )}
+
+          {/* Coordinate & Size Plane Preview */}
+          {spatialPreview && spatialPreview.items.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-[14px] font-semibold">
+                  {dict.phase3.spatialTitle} — {spatialPreview.filename}
+                </h3>
+                <span
+                  className="font-mono-num border px-2 py-0.5 text-[11px]"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-hairline)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  {spatialPreview.source} · {spatialPreview.image_w}×{spatialPreview.image_h}px
+                </span>
+              </div>
+              <div className="grid gap-3 lg:grid-cols-[minmax(0,360px)_1fr]">
+                <div
+                  className="flex items-center justify-center overflow-hidden border p-2"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-hairline)",
+                  }}
+                >
+                  <img
+                    src={spatialPreview.overlay_data_url}
+                    alt={spatialPreview.filename}
+                    className="max-h-[300px] w-auto object-contain"
+                  />
+                </div>
+                <div className="overflow-x-auto border" style={{ borderColor: "var(--border-hairline)" }}>
+                  <table className="w-full text-left text-[11.5px]">
+                    <thead style={{ backgroundColor: "var(--bg-surface)" }}>
+                      <tr className="border-b" style={{ borderColor: "var(--border-hairline)" }}>
+                        <th className="px-2.5 py-2 font-medium" style={{ color: "var(--text-muted)" }}>{dict.phase3.spatialColLabel}</th>
+                        <th className="px-2.5 py-2 font-medium" style={{ color: "var(--text-muted)" }}>{dict.phase3.spatialColRegion}</th>
+                        <th className="px-2.5 py-2 font-medium" style={{ color: "var(--text-muted)" }}>{dict.phase3.spatialColBox}</th>
+                        <th className="px-2.5 py-2 font-medium" style={{ color: "var(--text-muted)" }}>{dict.phase3.spatialColSize}</th>
+                        <th className="px-2.5 py-2 font-medium" style={{ color: "var(--text-muted)" }}>{dict.phase3.spatialColArea}</th>
+                        <th className="px-2.5 py-2 font-medium" style={{ color: "var(--text-muted)" }}>{dict.phase3.spatialColEcc}</th>
+                        <th className="px-2.5 py-2 font-medium" style={{ color: "var(--text-muted)" }}>{dict.phase3.spatialColConf}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {spatialPreview.items.map((it, idx) => (
+                        <tr key={idx} className="border-b last:border-b-0" style={{ borderColor: "var(--border-hairline)" }}>
+                          <td className="px-2.5 py-1.5 font-medium">{it.label}</td>
+                          <td className="font-mono-num whitespace-nowrap px-2.5 py-1.5" style={{ color: "var(--text-secondary)" }}>{it.quadrant_3x3}</td>
+                          <td className="font-mono-num whitespace-nowrap px-2.5 py-1.5" style={{ color: "var(--text-secondary)" }}>
+                            [{it.bbox_px[0]}, {it.bbox_px[1]}, {it.bbox_px[2]}, {it.bbox_px[3]}]
+                          </td>
+                          <td className="font-mono-num whitespace-nowrap px-2.5 py-1.5" style={{ color: "var(--text-secondary)" }}>
+                            {it.width_px}×{it.height_px}
+                          </td>
+                          <td className="font-mono-num whitespace-nowrap px-2.5 py-1.5 font-medium" style={{ color: "var(--accent)" }}>
+                            {it.area_pct.toFixed(1)}%
+                          </td>
+                          <td className="font-mono-num whitespace-nowrap px-2.5 py-1.5" style={{ color: "var(--text-secondary)" }}>
+                            {it.eccentricity_pct.toFixed(1)}%
+                          </td>
+                          <td className="font-mono-num whitespace-nowrap px-2.5 py-1.5" style={{ color: "var(--text-secondary)" }}>
+                            {(it.confidence * 100).toFixed(0)}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          )}
+          {/* Phase 2 Previews: Depth, DeepGaze Fixation, DINOv2 Similarity */}
+          {(depthPreview || saliencyPreview) && (
+            <section className="grid gap-3 md:grid-cols-2">
+              {depthPreview && (
+                <div className="flex flex-col gap-2 border p-3" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-hairline)" }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-[13.5px] font-semibold">
+                      {dict.phase3.depthTitle}
+                    </h3>
+                    <span className="font-mono-num text-[10.5px]" style={{ color: "var(--text-muted)" }}>
+                      {depthPreview.filename}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-center overflow-hidden border p-1.5" style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-hairline)" }}>
+                    <img src={depthPreview.overlay_data_url} alt={depthPreview.filename} className="max-h-[240px] w-auto object-contain" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-[11px]">
+                    <div><span style={{ color: "var(--text-muted)" }}>{dict.phase3.depthMean}:</span> <strong className="font-mono-num">{depthPreview.mean ?? "—"}</strong></div>
+                    <div><span style={{ color: "var(--text-muted)" }}>{dict.phase3.depthFgRatio}:</span> <strong className="font-mono-num">{depthPreview.fg_ratio_pct ?? "—"}%</strong></div>
+                    <div><span style={{ color: "var(--text-muted)" }}>{dict.phase3.depthCsDiff}:</span> <strong className="font-mono-num">{depthPreview.center_surround_diff ?? "—"}</strong></div>
+                  </div>
+                </div>
+              )}
+              {saliencyPreview && (
+                <div className="flex flex-col gap-2 border p-3" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-hairline)" }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-[13.5px] font-semibold">
+                      {dict.phase3.saliencyTitle}
+                    </h3>
+                    <span className="font-mono-num text-[10.5px]" style={{ color: "var(--text-muted)" }}>
+                      {saliencyPreview.filename}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-center overflow-hidden border p-1.5" style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-hairline)" }}>
+                    <img src={saliencyPreview.overlay_data_url} alt={saliencyPreview.filename} className="max-h-[240px] w-auto object-contain" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-[11px]">
+                    <div><span style={{ color: "var(--text-muted)" }}>{dict.phase3.saliencyPeak}:</span> <strong className="font-mono-num">{saliencyPreview.peak_region ?? "—"}</strong></div>
+                    <div><span style={{ color: "var(--text-muted)" }}>{dict.phase3.saliencyEntropy}:</span> <strong className="font-mono-num">{saliencyPreview.entropy_bits ?? "—"}</strong></div>
+                    <div><span style={{ color: "var(--text-muted)" }}>{dict.phase3.saliencyCenterMass}:</span> <strong className="font-mono-num">{saliencyPreview.center_mass_pct ?? "—"}%</strong></div>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {similaritySummary && (
+            <section className="flex flex-col gap-2.5 border p-3" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-hairline)" }}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-[13.5px] font-semibold">
+                  {dict.phase3.similarityTitle}
+                </h3>
+                <span className="font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  {dict.phase3.similarityClusters}: {Object.keys(similaritySummary.cluster_counts).length} (≥ {similaritySummary.cluster_threshold})
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                {Object.entries(similaritySummary.cluster_counts).map(([cid, cnt]) => (
+                  <span key={cid} className="font-mono-num border px-2 py-0.5" style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-hairline)" }}>
+                    #{cid}: {cnt}
+                  </span>
+                ))}
+              </div>
+              {similaritySummary.top_pairs.length > 0 && (
+                <div className="overflow-x-auto border" style={{ borderColor: "var(--border-hairline)" }}>
+                  <table className="w-full text-left text-[11.5px]">
+                    <thead style={{ backgroundColor: "var(--bg-canvas)" }}>
+                      <tr className="border-b" style={{ borderColor: "var(--border-hairline)" }}>
+                        <th className="px-2.5 py-1.5 font-medium" style={{ color: "var(--text-muted)" }}>{dict.phase3.similarityTopPairs}</th>
+                        <th className="px-2.5 py-1.5 text-right font-medium" style={{ color: "var(--text-muted)" }}>cos</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {similaritySummary.top_pairs.slice(0, 8).map((pair, idx) => (
+                        <tr key={idx} className="border-b last:border-b-0" style={{ borderColor: "var(--border-hairline)" }}>
+                          <td className="font-mono-num px-2.5 py-1">{pair.file_a} ↔ {pair.file_b}</td>
+                          <td className="font-mono-num px-2.5 py-1 text-right font-medium" style={{ color: "var(--accent)" }}>
+                            {pair.similarity.toFixed(4)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
         </div>

@@ -31,7 +31,7 @@ const CANVAS_PRESETS: { label: string; w: number; h: number }[] = [
   { label: "FHD 1920×1080", w: 1920, h: 1080 },
 ];
 
-const BG_KEYS = ["birefnet_general", "rmbg_1_4", "inspyrenet", "u2net"] as const;
+const BG_KEYS = ["birefnet_general", "birefnet_hr"] as const;
 type StudioTab = "canvas" | "bg" | "inpaint";
 
 export const SmartStudioView: React.FC = () => {
@@ -63,6 +63,12 @@ export const SmartStudioView: React.FC = () => {
   const [alphaErode, setAlphaErode] = useState(0);
   const [alphaFeather, setAlphaFeather] = useState(0);
 
+  // Depth-of-field blur (Depth Anything V2)
+  const [enableDepthBlur, setEnableDepthBlur] = useState(false);
+  const [depthFocusThreshold, setDepthFocusThreshold] = useState(0.45);
+  const [depthBlurStrength, setDepthBlurStrength] = useState(12);
+  const [depthInvertFocus, setDepthInvertFocus] = useState(false);
+
   // Canvas Fit options
   const [enableCanvasFit, setEnableCanvasFit] = useState(true);
   const [autoCrop, setAutoCrop] = useState(true);
@@ -93,6 +99,7 @@ export const SmartStudioView: React.FC = () => {
   const prevMaskRef = useRef<string | null>(null);
 
   const anyBgInstalled = BG_KEYS.some((k) => modelsByKey[k]?.installed);
+  const depthModel = modelsByKey["depth_anything_v2"];
   const lamaModel = modelsByKey["lama_ai"];
   const isOpenCvInpaint = inpaintMode === "opencv_telea" || inpaintMode === "opencv_ns";
   const activeJob = jobId ? jobs.find((j) => j.job_id === jobId) ?? null : null;
@@ -108,6 +115,10 @@ export const SmartStudioView: React.FC = () => {
       bg_model_key: selectedBgKey,
       alpha_erode_px: alphaErode,
       alpha_feather_px: alphaFeather,
+      enable_depth_blur: enableDepthBlur,
+      depth_focus_threshold: depthFocusThreshold,
+      depth_blur_strength: depthBlurStrength,
+      depth_invert_focus: depthInvertFocus,
       enable_inpaint: enableInpaint,
       inpaint_mode: inpaintMode,
       inpaint_radius: inpaintRadius,
@@ -129,6 +140,10 @@ export const SmartStudioView: React.FC = () => {
       selectedBgKey,
       alphaErode,
       alphaFeather,
+      enableDepthBlur,
+      depthFocusThreshold,
+      depthBlurStrength,
+      depthInvertFocus,
       enableInpaint,
       inpaintMode,
       inpaintRadius,
@@ -152,6 +167,10 @@ export const SmartStudioView: React.FC = () => {
     if (typeof p.bg_model_key === "string") setSelectedBgKey(p.bg_model_key);
     if (typeof p.alpha_erode_px === "number") setAlphaErode(p.alpha_erode_px);
     if (typeof p.alpha_feather_px === "number") setAlphaFeather(p.alpha_feather_px);
+    if (typeof p.enable_depth_blur === "boolean") setEnableDepthBlur(p.enable_depth_blur);
+    if (typeof p.depth_focus_threshold === "number") setDepthFocusThreshold(p.depth_focus_threshold);
+    if (typeof p.depth_blur_strength === "number") setDepthBlurStrength(p.depth_blur_strength);
+    if (typeof p.depth_invert_focus === "boolean") setDepthInvertFocus(p.depth_invert_focus);
     if (typeof p.enable_inpaint === "boolean") setEnableInpaint(p.enable_inpaint);
     if (
       p.inpaint_mode === "opencv_telea" ||
@@ -183,6 +202,7 @@ export const SmartStudioView: React.FC = () => {
     setPreviewing(true);
     try {
       const canUseBg = enableBgRemove && Boolean(modelsByKey[selectedBgKey]?.installed);
+      const canUseDepthBlur = enableDepthBlur && Boolean(depthModel?.installed);
       const canUseInpaint =
         enableInpaint &&
         Boolean(maskDataUrl) &&
@@ -195,6 +215,7 @@ export const SmartStudioView: React.FC = () => {
         input_dir: fileMode === "batch" ? inputDir.trim() || undefined : undefined,
         ...getCurrentParams(),
         enable_bg_remove: canUseBg,
+        enable_depth_blur: canUseDepthBlur,
         enable_inpaint: canUseInpaint,
         mask_data_url: canUseInpaint ? maskDataUrl : undefined,
       });
@@ -214,6 +235,8 @@ export const SmartStudioView: React.FC = () => {
     sidecarOnline,
     hasSource,
     enableBgRemove,
+    enableDepthBlur,
+    depthModel?.installed,
     modelsByKey,
     selectedBgKey,
     enableInpaint,
@@ -269,6 +292,7 @@ export const SmartStudioView: React.FC = () => {
         output_dir: outputDir.trim(),
         ...getCurrentParams(),
         enable_bg_remove: enableBgRemove && Boolean(modelsByKey[selectedBgKey]?.installed),
+        enable_depth_blur: enableDepthBlur && Boolean(depthModel?.installed),
         enable_inpaint: enableInpaint && Boolean(maskDataUrl),
         mask_data_url: enableInpaint ? maskDataUrl : undefined,
       });
@@ -699,6 +723,72 @@ export const SmartStudioView: React.FC = () => {
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Depth-of-Field Blur (Depth Anything V2) */}
+              <div
+                className="ui-radius-md mt-2 flex flex-col gap-2.5 border p-2.5"
+                style={{
+                  borderColor: enableDepthBlur && depthModel?.installed ? "var(--accent)" : "var(--border-hairline)",
+                  backgroundColor: "var(--bg-canvas)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-[12px] font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={enableDepthBlur && Boolean(depthModel?.installed)}
+                      disabled={!depthModel?.installed}
+                      onChange={(e) => setEnableDepthBlur(e.target.checked)}
+                      className="accent-[var(--accent)]"
+                    />
+                    <span>{dict.phase3.depthBlurTitle}</span>
+                  </label>
+                </div>
+                <ModelGatePill modelKey="depth_anything_v2" compact />
+                {enableDepthBlur && depthModel?.installed && (
+                  <div className="flex flex-col gap-2 pt-1 text-[11px]">
+                    <label className="flex flex-col gap-1">
+                      <span style={{ color: "var(--text-muted)" }}>
+                        {dict.phase3.depthBlurFocus}: <strong className="font-mono-num">{depthFocusThreshold.toFixed(2)}</strong>
+                      </span>
+                      <input
+                        type="range"
+                        min={0.05}
+                        max={0.95}
+                        step={0.05}
+                        value={depthFocusThreshold}
+                        onChange={(e) => setDepthFocusThreshold(Number(e.target.value))}
+                        className="accent-[var(--accent)]"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span style={{ color: "var(--text-muted)" }}>
+                        {dict.phase3.depthBlurStrength}: <strong className="font-mono-num">{depthBlurStrength}</strong>
+                      </span>
+                      <input
+                        type="range"
+                        min={1}
+                        max={40}
+                        step={1}
+                        value={depthBlurStrength}
+                        onChange={(e) => setDepthBlurStrength(Number(e.target.value))}
+                        className="accent-[var(--accent)]"
+                      />
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={depthInvertFocus}
+                        onChange={(e) => setDepthInvertFocus(e.target.checked)}
+                        className="accent-[var(--accent)]"
+                      />
+                      <span style={{ color: "var(--text-secondary)" }}>
+                        {dict.phase3.depthBlurInvert}
+                      </span>
+                    </label>
+                  </div>
+                )}
               </div>
             </div>
           )}

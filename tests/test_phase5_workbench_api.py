@@ -229,13 +229,13 @@ def test_scenario_model_gating_and_stop_on_error(tmp_path: Path, monkeypatch) ->
     in_dir.mkdir()
     _write_test_img(in_dir / "cat_01.png", (120, 140, 160))
 
-    # IQE step with missing aura_sr -> 409
+    # IQE step with missing pft_sr -> 409
     r_iqe = client.post(
         "/api/jobs/scenario",
         json={
             "input_dir": str(in_dir),
             "output_dir": str(out_dir),
-            "steps": [{"tool": "image_quality_enhancer", "params": {"model_key": "aura_sr"}}],
+            "steps": [{"tool": "image_quality_enhancer", "params": {"model_key": "pft_sr"}}],
         },
     )
     assert r_iqe.status_code == 409

@@ -14,11 +14,9 @@ import { useDefaultFolders } from "../hooks/useDefaultFolders";
 import { pickLocalized, useI18n } from "../i18n";
 
 const IQE_ITEMS = [
-  { key: "aura_sr", task: "sr" },
   { key: "pft_sr", task: "sr" },
   { key: "restormer", task: "restore" },
   { key: "scunet", task: "denoise" },
-  { key: "fftformer", task: "deblur" },
   { key: "swinir", task: "restore" },
 ] as const;
 
@@ -40,6 +38,7 @@ export const IqeView: React.FC = () => {
   const [sampleImage, setSampleImage] = useState("");
   const [taskFilter, setTaskFilter] = useState<TaskFilter>("all");
   const [modelKey, setModelKey] = useState("restormer");
+  const [restormerTask, setRestormerTask] = useState<"denoise" | "deblur">("denoise");
   const [tileSize, setTileSize] = useState(512);
   const [overlap, setOverlap] = useState(32);
   const [preclean, setPreclean] = useState(0.0);
@@ -63,11 +62,12 @@ export const IqeView: React.FC = () => {
     if (taskFilter === "all") return true;
     if (taskFilter === "sr") return it.task === "sr" || it.task === "restore";
     if (taskFilter === "denoise") return it.task === "denoise" || it.task === "restore";
-    return it.task === "deblur" || it.task === "restore";
+    return it.task === "restore";
   });
 
   const getCurrentParams = () => ({
     model_key: modelKey,
+    restormer_task: restormerTask,
     tile_size: tileSize,
     overlap,
     preclean_strength: preclean,
@@ -81,6 +81,8 @@ export const IqeView: React.FC = () => {
 
   const applyPreset = (p: Record<string, unknown>) => {
     if (typeof p.model_key === "string") setModelKey(p.model_key);
+    if (p.restormer_task === "denoise" || p.restormer_task === "deblur")
+      setRestormerTask(p.restormer_task);
     if (typeof p.tile_size === "number") setTileSize(p.tile_size);
     if (typeof p.overlap === "number") setOverlap(p.overlap);
     if (typeof p.preclean_strength === "number") setPreclean(p.preclean_strength);
@@ -300,6 +302,22 @@ export const IqeView: React.FC = () => {
 
           {/* Restoration Parameters */}
           <div className="flex flex-col gap-3 border-t pt-3" style={{ borderColor: "var(--border-hairline)" }}>
+            {modelKey === "restormer" && (
+              <div className="flex flex-col gap-1.5 text-[11px]">
+                <span style={{ color: "var(--text-muted)" }}>{dict.phase3.restormerTaskLabel}</span>
+                <KineticTabs<"denoise" | "deblur">
+                  layoutId="restormer-task-tabs"
+                  size="sm"
+                  fullWidth
+                  value={restormerTask}
+                  onChange={setRestormerTask}
+                  items={[
+                    { id: "denoise", label: dict.phase3.restormerDenoise },
+                    { id: "deblur", label: dict.phase3.restormerDeblur },
+                  ]}
+                />
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               <label className="flex flex-col gap-1">
                 <span style={{ color: "var(--text-muted)" }}>{dict.phase3.upscaleFactor}</span>

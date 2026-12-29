@@ -334,12 +334,75 @@ export interface EditorJobRequest {
   lms_channel?: number;
 }
 
+export interface SpatialPreviewItem {
+  label: string;
+  class_name: string;
+  confidence: number;
+  bbox_px: [number, number, number, number];
+  bbox_norm: [number, number, number, number];
+  center_px: [number, number];
+  center_norm: [number, number];
+  width_px: number;
+  height_px: number;
+  width_pct: number;
+  height_pct: number;
+  area_px: number;
+  area_pct: number;
+  aspect_ratio: number;
+  quadrant_3x3: string;
+  eccentricity_pct: number;
+}
+
+export interface SpatialPreview {
+  filename: string;
+  image_w: number;
+  image_h: number;
+  source: string;
+  overlay_data_url: string;
+  items: SpatialPreviewItem[];
+}
+
+export interface DepthPreview {
+  filename: string;
+  overlay_data_url: string;
+  mean?: number;
+  fg_ratio_pct?: number;
+  center_surround_diff?: number;
+}
+
+export interface SaliencyPreview {
+  filename: string;
+  overlay_data_url: string;
+  peak_region?: string;
+  entropy_bits?: number;
+  center_mass_pct?: number;
+}
+
+export interface SimilarityPair {
+  file_a: string;
+  file_b: string;
+  similarity: number;
+}
+
+export interface SimilaritySummary {
+  top_pairs: SimilarityPair[];
+  cluster_counts: Record<string, number>;
+  matrix_csv_path: string;
+  cluster_threshold: number;
+}
+
 export interface AnalyzerJobRequest {
   input_dir: string;
   single_file?: string;
   output_dir: string;
   metrics: string[];
   siglip_scene_labels?: string[];
+  florence_spatial_mode?: "od" | "dense_region";
+  grounding_queries?: string[];
+  grounding_threshold?: number;
+  save_spatial_overlays?: boolean;
+  save_visual_maps?: boolean;
+  dinov2_cluster_threshold?: number;
   apply_exif_orientation?: boolean;
   max_edge?: number;
   image_ppd?: number;
@@ -382,6 +445,10 @@ export interface SmartStudioJobRequest {
   bg_model_key: string;
   alpha_erode_px?: number;
   alpha_feather_px?: number;
+  enable_depth_blur?: boolean;
+  depth_focus_threshold?: number;
+  depth_blur_strength?: number;
+  depth_invert_focus?: boolean;
   enable_inpaint?: boolean;
   inpaint_mode?: string;
   inpaint_radius?: number;
@@ -405,6 +472,7 @@ export interface IqeJobRequest {
   single_file?: string;
   output_dir: string;
   model_key: string;
+  restormer_task?: "denoise" | "deblur";
   tile_size: number;
   overlap: number;
   preclean_strength: number;

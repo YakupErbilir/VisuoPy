@@ -452,23 +452,30 @@ def get_models_dir() -> str:
     
     return models_dir
 
-# Analyzer / IQE — Torch/HF vision (EMOTIC-style, PerceptCLIP, SigLIP, BLIP, AuraSR); ``YERB_*_MODEL`` ile override.
-# Ortam tablosu ve tüketiciler: docs/CONFIG_MANAGER_ANALYZER.md
-DEFAULT_VISION_EMOTIC_HF = "dima806/facial_emotions_image_detection"
+# Analyzer / IQE — Torch/HF vision (SigLIP 2, HSEmotion ONNX, PerceptCLIP, Florence-2, Grounding DINO, RT-DETRv2).
+# ``YERB_*_MODEL`` ortam değişkenleriyle override edilebilir.
+DEFAULT_VISION_EMOTIC_HF = "sb-ai-lab/EmotiEffLib-enet-b0-8-va-mtl"
 DEFAULT_VISION_PERCEPTCLIP_HF = "PerceptCLIP/PerceptCLIP_Emotions"
-DEFAULT_VISION_SIGLIP_HF = "google/siglip-base-patch16-224"
-DEFAULT_VISION_BLIP_HF = "Salesforce/blip-image-captioning-base"
-DEFAULT_VISION_RTDETR_HF = "PekingU/rtdetr_r50vd_coco_o365"
+DEFAULT_VISION_SIGLIP_HF = "google/siglip2-base-patch16-224"
+DEFAULT_VISION_FLORENCE2_HF = "florence-community/Florence-2-base"
+DEFAULT_VISION_BLIP_HF = DEFAULT_VISION_FLORENCE2_HF
+DEFAULT_VISION_GROUNDING_DINO_HF = "IDEA-Research/grounding-dino-tiny"
+DEFAULT_VISION_DEPTH_ANYTHING_HF = "depth-anything/Depth-Anything-V2-Small-hf"
+DEFAULT_VISION_DINOV2_HF = "facebook/dinov2-small"
+DEFAULT_VISION_DEEPGAZE_HF = "matthias-k/DeepGaze"
+DEFAULT_VISION_MEMORABILITY_HF = "PerceptCLIP/PerceptCLIP_Memorability"
+DEFAULT_VISION_RTDETR_HF = "PekingU/rtdetr_v2_r50vd"
 DEFAULT_VISION_IQE_AURASR_HF = "fal/AuraSR-v2"
 # Public/default-fallback IQE repos for preload compatibility.
 DEFAULT_VISION_IQE_PFTSR_HF = "Hoshino-Yumetsuki/PFT-SR-pretrained_models"
 DEFAULT_VISION_IQE_RESTORMER_HF = "deepinv/Restormer"
 DEFAULT_VISION_IQE_SCUNET_HF = "deepinv/scunet"
-# IQE deblur: repos with PyTorch ``.pth`` usable by providers (see docs/RELEASE_IQE_DEBLUR_DENOISE.md).
+# IQE deblur alias (legacy fftformer key routes to Restormer deblur checkpoint).
 DEFAULT_VISION_IQE_FFTFORMER_HF = "deepinv/Restormer"
 DEFAULT_VISION_IQE_SWINIR_HF = "deepinv/swinir"
-# Akıllı Stüdyo (Smart Studio): Arka plan kaldırma & yapay zeka nesne/metin silme (LaMa).
+# Akıllı Stüdyo (Smart Studio): Arka plan kaldırma (BiRefNet / BiRefNet HR) & nesne silme (LaMa).
 DEFAULT_VISION_STUDIO_BIREFNET_HF = "ZhengPeng7/BiRefNet"
+DEFAULT_VISION_STUDIO_BIREFNET_HR_HF = "ZhengPeng7/BiRefNet_HR"
 DEFAULT_VISION_STUDIO_RMBG_HF = "briaai/RMBG-1.4"
 DEFAULT_VISION_STUDIO_INSPYRENET_HF = "plemeri/InSPyReNet"
 DEFAULT_VISION_STUDIO_U2NET_HF = "flannel/u2net-onnx"
@@ -487,8 +494,44 @@ def default_vision_perceptclip_hf_id() -> str:
 def default_vision_siglip_hf_id() -> str:
     return os.environ.get("YERB_SIGLIP_MODEL", "").strip() or DEFAULT_VISION_SIGLIP_HF
 
+def default_vision_florence2_hf_id() -> str:
+    return (
+        os.environ.get("YERB_FLORENCE2_MODEL", "").strip()
+        or DEFAULT_VISION_FLORENCE2_HF
+    )
+
 def default_vision_blip_hf_id() -> str:
-    return os.environ.get("YERB_BLIP_MODEL", "").strip() or DEFAULT_VISION_BLIP_HF
+    return os.environ.get("YERB_BLIP_MODEL", "").strip() or default_vision_florence2_hf_id()
+
+def default_vision_grounding_dino_hf_id() -> str:
+    return (
+        os.environ.get("YERB_GROUNDING_DINO_MODEL", "").strip()
+        or DEFAULT_VISION_GROUNDING_DINO_HF
+    )
+
+def default_vision_depth_anything_hf_id() -> str:
+    return (
+        os.environ.get("YERB_DEPTH_ANYTHING_MODEL", "").strip()
+        or DEFAULT_VISION_DEPTH_ANYTHING_HF
+    )
+
+def default_vision_dinov2_hf_id() -> str:
+    return (
+        os.environ.get("YERB_DINOV2_MODEL", "").strip()
+        or DEFAULT_VISION_DINOV2_HF
+    )
+
+def default_vision_deepgaze_hf_id() -> str:
+    return (
+        os.environ.get("YERB_DEEPGAZE_MODEL", "").strip()
+        or DEFAULT_VISION_DEEPGAZE_HF
+    )
+
+def default_vision_memorability_hf_id() -> str:
+    return (
+        os.environ.get("YERB_MEMORABILITY_MODEL", "").strip()
+        or DEFAULT_VISION_MEMORABILITY_HF
+    )
 
 def default_vision_rtdetr_hf_id() -> str:
     return os.environ.get("YERB_RTDETR_MODEL", "").strip() or DEFAULT_VISION_RTDETR_HF
@@ -521,6 +564,12 @@ def default_vision_studio_birefnet_hf_id() -> str:
     return (
         os.environ.get("YERB_STUDIO_BIREFNET_MODEL", "").strip()
         or DEFAULT_VISION_STUDIO_BIREFNET_HF
+    )
+
+def default_vision_studio_birefnet_hr_hf_id() -> str:
+    return (
+        os.environ.get("YERB_STUDIO_BIREFNET_HR_MODEL", "").strip()
+        or DEFAULT_VISION_STUDIO_BIREFNET_HR_HF
     )
 
 def default_vision_studio_rmbg_hf_id() -> str:

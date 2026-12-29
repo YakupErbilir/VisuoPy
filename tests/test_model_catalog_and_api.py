@@ -39,11 +39,11 @@ def _wait_for_job(client: TestClient, job_id: str, timeout: float = 5.0) -> dict
     raise AssertionError(f"Job {job_id} did not finish within {timeout}s")
 
 
-def test_catalog_contains_all_16_models_and_metadata():
+def test_catalog_contains_all_17_permissive_models_and_metadata():
     entries = list_model_catalog()
-    assert len(entries) == 16
+    assert len(entries) == 17
     keys = {e.key for e in entries}
-    assert len(keys) == 16
+    assert len(keys) == 17
 
     for e in entries:
         assert e.display_name.strip()
@@ -52,22 +52,28 @@ def test_catalog_contains_all_16_models_and_metadata():
         assert e.purpose_en.strip()
         assert e.approx_size_mb > 0
         assert e.license.strip()
+        assert e.commercial_ok is True
         assert len(e.used_in_panels) >= 1
+
+    # Removed / consolidated legacy keys must not appear in catalog
+    for removed in ("rmbg_1_4", "inspyrenet", "u2net", "aura_sr", "fftformer", "blip"):
+        assert get_model_entry(removed) is None
 
     siglip = get_model_entry("siglip")
     assert siglip is not None
     assert "analyzer" in siglip.used_in_panels
     assert "ai_classification" in siglip.used_in_panels
 
-    rmbg = get_model_entry("rmbg_1_4")
-    assert rmbg is not None
-    assert rmbg.commercial_ok is False
+    emotic = get_model_entry("emotic")
+    assert emotic is not None
+    assert emotic.direct_url.startswith("https://")
+    assert emotic.direct_filename == "enet_b0_8_va_mtl.onnx"
 
-    restormer = get_model_entry("restormer")
-    fftformer = get_model_entry("fftformer")
-    assert restormer is not None and fftformer is not None
-    assert restormer.model_id == fftformer.model_id
-    assert "Restormer" in fftformer.shared_repo_note_en
+    florence = get_model_entry("florence2")
+    assert florence is not None
+    assert "analyzer.caption_florence2" in florence.used_in_features
+    assert "analyzer.ocr_florence2" in florence.used_in_features
+    assert "analyzer.spatial_florence2" in florence.used_in_features
 
 
 def test_catalog_readiness_detects_empty_partial_and_valid_artifacts(tmp_path: Path):
@@ -108,17 +114,17 @@ def test_api_endpoints_health_models_scenario_and_calculator(tmp_path: Path):
         h = client.get("/api/health")
         assert h.status_code == 200
         assert h.json()["status"] == "ok"
-        assert h.json()["models_total"] == 16
+        assert h.json()["models_total"] == 17
         assert h.json()["models_installed"] == 0
 
         models_resp = client.get("/api/models")
         assert models_resp.status_code == 200
-        assert models_resp.json()["total"] == 16
+        assert models_resp.json()["total"] == 17
 
         studio_resp = client.get("/api/models/panel/smart_studio")
         assert studio_resp.status_code == 200
         assert studio_resp.json()["panel_key"] == "smart_studio"
-        assert studio_resp.json()["models_total"] == 5
+        assert studio_resp.json()["models_total"] == 4
 
         ready_resp = client.get("/api/models/readiness", params={"feature_id": "analyzer.scene_siglip"})
         assert ready_resp.status_code == 200

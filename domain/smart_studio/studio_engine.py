@@ -28,11 +28,10 @@ from domain.use_cases.vision_semantic.device_util import (
     torch_runtime_summary,
 )
 from utils.config_manager import (
+    default_vision_depth_anything_hf_id,
     default_vision_studio_birefnet_hf_id,
-    default_vision_studio_inspyrenet_hf_id,
+    default_vision_studio_birefnet_hr_hf_id,
     default_vision_studio_lama_hf_id,
-    default_vision_studio_rmbg_hf_id,
-    default_vision_studio_u2net_hf_id,
 )
 
 _logger = logging.getLogger(__name__)
@@ -106,10 +105,8 @@ def _resolve_snapshot_dir(model_id: str) -> Path | None:
 def list_bg_models() -> list[StudioModelMeta]:
     """Available background-removal model definitions and local cache readiness."""
     specs = [
-        ("birefnet_general", "BiRefNet-General (En Keskin / Tavsiye)", default_vision_studio_birefnet_hf_id(), True),
-        ("rmbg_1_4", "BRIA RMBG-1.4 (Stüdyo / E-Ticaret)", default_vision_studio_rmbg_hf_id(), False),
-        ("inspyrenet", "InSPyReNet (Yüksek Çözünürlük / Az Halo)", default_vision_studio_inspyrenet_hf_id(), False),
-        ("u2net", "U2-Net (Hafif / Düşük Sistem)", default_vision_studio_u2net_hf_id(), False),
+        ("birefnet_general", "BiRefNet General (1024px / Tavsiye)", default_vision_studio_birefnet_hf_id(), True),
+        ("birefnet_hr", "BiRefNet HR (2048px / İnce Kenar)", default_vision_studio_birefnet_hr_hf_id(), False),
     ]
     out: list[StudioModelMeta] = []
     for key, label, model_id, rec in specs:
@@ -292,25 +289,21 @@ def _run_bg_onnx(
     inp_meta = sess.get_inputs()[0]
     shape = inp_meta.shape  # Typically [N, 3, H, W]
 
-    default_res = 320 if model_key == "u2net" else 1024
+    default_res = 2048 if model_key == "birefnet_hr" else 1024
     in_h = shape[2] if len(shape) >= 4 and isinstance(shape[2], int) and shape[2] > 0 else default_res
     in_w = shape[3] if len(shape) >= 4 and isinstance(shape[3], int) and shape[3] > 0 else default_res
 
     resized = rgb_img.resize((in_w, in_h), Image.Resampling.BILINEAR)
     arr = np.asarray(resized, dtype=np.float32) / 255.0
 
-    if model_key == "rmbg_1_4":
-        mean = np.array([0.5, 0.5, 0.5], dtype=np.float32)
-        std = np.array([1.0, 1.0, 1.0], dtype=np.float32)
-    else:
-        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+    mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+    std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
     norm = (arr - mean) / std
     chw = np.transpose(norm, (2, 0, 1))[None, ...].astype(np.float32)
     outputs = sess.run(None, {inp_meta.name: chw})
     # Pick last or primary saliency map output
-    pred = outputs[0] if model_key != "birefnet_general" or len(outputs) == 1 else outputs[-1]
+    pred = outputs[-1] if model_key in ("birefnet_general", "birefnet_hr") and len(outputs) > 1 else outputs[0]
     matte_small = _alpha_array_from_ort_output(pred)
     matte_img = Image.fromarray(matte_small, mode="L").resize(
         (rgb_img.width, rgb_img.height), Image.Resampling.LANCZOS
@@ -344,15 +337,11 @@ def _run_bg_transformers(
             model.eval()
             _TORCH_MODEL_CACHE[cache_key] = model
 
-    res = 320 if model_key == "u2net" else 1024
+    res = 2048 if model_key == "birefnet_hr" else 1024
     resized = rgb_img.resize((res, res), Image.Resampling.BILINEAR)
     arr = np.asarray(resized, dtype=np.float32) / 255.0
-    if model_key == "rmbg_1_4":
-        mean = np.array([0.5, 0.5, 0.5], dtype=np.float32)
-        std = np.array([1.0, 1.0, 1.0], dtype=np.float32)
-    else:
-        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+    mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+    std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
     chw = np.transpose((arr - mean) / std, (2, 0, 1))[None, ...].astype(np.float32)
     model_dtype = next((p.dtype for p in model.parameters()), torch.float32)
     tensor = torch.from_numpy(chw).to(device=device, dtype=model_dtype)
@@ -425,43 +414,6 @@ def compute_raw_bg_alpha(
     snap_dir = _resolve_snapshot_dir(meta.model_id)
     if snap_dir is None:
         raise RuntimeError(f"Yerel model snapshot klasörü okunamadı: {meta.model_id}")
-
-    if meta.key == "inspyrenet":
-        import importlib
-
-        try:
-            tb_mod = importlib.import_module("transparent_background")
-            Remover = getattr(tb_mod, "Remover")
-        except Exception:
-            cfg_path = snap_dir / "config.json"
-            has_model_type = False
-            if cfg_path.is_file():
-                try:
-                    import json as _json
-                    has_model_type = "model_type" in _json.loads(cfg_path.read_text(encoding="utf-8"))
-                except Exception:
-                    has_model_type = False
-            if not has_model_type:
-                raise RuntimeError(
-                    "InSPyReNet modeli için opsiyonel 'transparent-background' paketi gereklidir "
-                    "(pip install transparent-background) veya BiRefNet General / BRIA RMBG-1.4 seçin."
-                )
-        else:
-            pth_weights = sorted(
-                (w for w in weights if w.suffix.lower() in (".pth", ".pt")),
-                key=lambda p: (0 if "ckpt_base" in p.name.lower() else 1, len(str(p))),
-            )
-            ckpt_arg = str(pth_weights[0]) if pth_weights else None
-            explicit = None if device_pref == "auto" else device_pref
-            device = pick_torch_device(explicit)
-            cache_key = (f"inspyrenet::{ckpt_arg}", device)
-            with _SESSION_LOCK:
-                remover = _TORCH_MODEL_CACHE.get(cache_key)
-                if remover is None:
-                    remover = Remover(ckpt=ckpt_arg, device=device) if ckpt_arg else Remover(device=device)
-                    _TORCH_MODEL_CACHE[cache_key] = remover
-            out_rgba = remover.process(rgb_src, type="rgba")
-            return np.asarray(out_rgba.convert("RGBA").getchannel("A"), dtype=np.uint8)
 
     return _run_bg_transformers(rgb_src, snap_dir, meta.model_id, meta.key, device_pref)
 
@@ -776,6 +728,61 @@ def inpaint_image_with_mask(
     return out_rgb_img
 
 
+def compute_studio_depth_map(
+    image: Image.Image,
+    *,
+    device_pref: str = "auto",
+) -> np.ndarray:
+    """Compute normalized ``[0, 1]`` monocular depth map via cached Depth Anything V2."""
+    depth_id = default_vision_depth_anything_hf_id()
+    if not is_studio_model_cached(depth_id):
+        raise RuntimeError(
+            f"Depth Anything V2 modeli yerel önbellekte bulunamadı: {depth_id}. "
+            "Lütfen Model Yöneticisinden indirin."
+        )
+    explicit = None if device_pref == "auto" else device_pref
+    device = pick_torch_device(explicit)
+    cache_key = (f"depth_anything_v2::{depth_id}", device)
+    with _SESSION_LOCK:
+        estimator = _TORCH_MODEL_CACHE.get(cache_key)
+        if estimator is None:
+            from domain.use_cases.vision_semantic.depth_anything_estimator import (
+                DepthAnythingEstimator,
+            )
+
+            estimator = DepthAnythingEstimator(depth_id, device)
+            _TORCH_MODEL_CACHE[cache_key] = estimator
+    return estimator.predict_depth_map(image.convert("RGB"))
+
+
+def apply_studio_depth_blur(
+    image: Image.Image,
+    *,
+    focus_threshold: float = 0.45,
+    blur_strength: float = 12.0,
+    invert_focus: bool = False,
+    device_pref: str = "auto",
+    depth_map: np.ndarray | None = None,
+) -> Image.Image:
+    """Apply depth-guided bokeh blur using a cached or precomputed depth map."""
+    from domain.use_cases.vision_semantic.depth_anything_estimator import (
+        apply_depth_guided_blur,
+    )
+
+    dmap = (
+        depth_map
+        if depth_map is not None
+        else compute_studio_depth_map(image, device_pref=device_pref)
+    )
+    return apply_depth_guided_blur(
+        image,
+        dmap,
+        focus_threshold=focus_threshold,
+        blur_strength=blur_strength,
+        invert_focus=invert_focus,
+    )
+
+
 def run_studio_pipeline_on_image(
     image: Image.Image,
     params: dict[str, Any],
@@ -786,6 +793,7 @@ def run_studio_pipeline_on_image(
     Execute enabled Smart Studio stages on ``image``:
     1) Magic Eraser / Inpainting (when enabled & mask is non-empty)
     2) AI Background Removal
+    2b) Depth-of-Field Blur (when enabled, uses Depth Anything V2)
     3) Smart Crop, Canvas Sizing, Alignment & Background Replacement
     """
     current = image.copy()
@@ -809,6 +817,15 @@ def run_studio_pipeline_on_image(
             device_pref=device_pref,
             alpha_erode_px=int(params.get("alpha_erode_px", 0) or 0),
             alpha_feather_px=int(params.get("alpha_feather_px", 0) or 0),
+        )
+
+    if bool(params.get("enable_depth_blur", False)):
+        current = apply_studio_depth_blur(
+            current,
+            focus_threshold=float(params.get("depth_focus_threshold", 0.45) or 0.45),
+            blur_strength=float(params.get("depth_blur_strength", 12.0) or 12.0),
+            invert_focus=bool(params.get("depth_invert_focus", False)),
+            device_pref=device_pref,
         )
 
     if bool(params.get("enable_canvas_fit", True)):
