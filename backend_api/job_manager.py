@@ -1,4 +1,4 @@
-"""Thread-safe background job registry for the YERB Suite FastAPI sidecar."""
+"""Thread-safe background job registry for the VisuoPy FastAPI sidecar."""
 
 from __future__ import annotations
 
@@ -207,7 +207,7 @@ class JobManager:
 
         t = threading.Thread(
             target=_runner,
-            name=f"yerb-job-{job_id[:8]}",
+            name=f"visuopy-job-{job_id[:8]}",
             daemon=True,
         )
         t.start()

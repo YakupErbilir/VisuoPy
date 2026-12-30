@@ -62,7 +62,7 @@ class AuraSrProvider(IqeProviderBase):
             model.upsampler.to(device=dev, dtype=torch.float32)
             model.upsampler.eval()
             self._runtime_model = model
-            logging.getLogger("YERB.hf").info(
+            logging.getLogger("visuopy.hf").info(
                 "IQE model runtime: provider=aura_sr model_id=%s torch_device=%s",
                 self.model_id,
                 dev,

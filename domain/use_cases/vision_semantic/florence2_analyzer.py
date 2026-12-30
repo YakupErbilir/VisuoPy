@@ -95,7 +95,7 @@ class Florence2Analyzer:
             )
         self._model.to(device=device, dtype=self._dtype)
         self._model.eval()
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=florence2 model=%s torch_device=%s dtype=%s",
             model_id,
             device,

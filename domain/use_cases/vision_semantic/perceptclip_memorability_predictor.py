@@ -59,7 +59,7 @@ class PerceptclipMemorabilityPredictor:
         )
 
         spec = importlib.util.spec_from_file_location(
-            "yerb_perceptclip_memorability_modeling", mpy
+            "visuopy_perceptclip_memorability_modeling", mpy
         )
         if spec is None or spec.loader is None:
             raise RuntimeError("Could not load PerceptCLIP Memorability modeling.py")
@@ -83,7 +83,7 @@ class PerceptclipMemorabilityPredictor:
                 for k, v in state.items()
             }
             self._model.load_state_dict(cleaned, strict=False)
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=perceptclip_memorability repo=%s torch_device=%s",
             self._repo_id,
             device,

@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for the Qt-free YERB Suite FastAPI sidecar executable.
+"""PyInstaller spec for the Qt-free VisuoPy FastAPI sidecar executable.
 
 Excludes Qt / PySide6 / PyQt / qfluentwidgets so the sidecar stays lean and
 carries zero LGPL GUI bindings.
@@ -51,7 +51,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="yerb-api-sidecar",
+    name="visuopy-api-sidecar",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

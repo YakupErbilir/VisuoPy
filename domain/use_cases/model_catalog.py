@@ -241,12 +241,12 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
                 "analyzer.spatial_florence2",
             ),
             purpose_tr=(
-                "Tek modelle ayrıntılı görsel açıklaması (caption), metin/filigran tespiti "
-                "(OCR) ve koordinat düzleminde nesne/bölge konum ve boyut analizi yapar."
+                "Görsel açıklaması (caption), metin/filigran tespiti (OCR) ve koordinat "
+                "düzleminde nesne/bölge konum ve boyut analizi yapan hafif görsel model."
             ),
             purpose_en=(
-                "Unified lightweight vision model for detailed scene captioning, OCR "
-                "text/watermark detection, and coordinate-plane object/region sizing."
+                "Lightweight vision model for scene captioning, OCR text/watermark "
+                "detection, and coordinate-plane object/region sizing."
             ),
             approx_size_mb=460,
             license="MIT",
@@ -361,12 +361,12 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
             used_in_panels=("smart_studio",),
             used_in_features=("smart_studio.bg_remove", "smart_studio.bg_remove_birefnet"),
             purpose_tr=(
-                "Yüksek doğruluklu ön plan/arka plan ayrımı yapar; ince kenar ve "
-                "karmaşık uyaran siluetleri için önerilen açık kaynak (MIT) modeldir."
+                "Ön plan/arka plan ayrımı yapar; ince kenarlar ve karmaşık uyaran "
+                "siluetleri için önerilen açık kaynak (MIT) modeldir."
             ),
             purpose_en=(
-                "High-accuracy dichotomous foreground segmentation; recommended MIT "
-                "model for clean edges and complex stimulus silhouettes."
+                "Dichotomous foreground segmentation model (MIT) suited for clean edges "
+                "and complex stimulus silhouettes."
             ),
             approx_size_mb=440,
             license="MIT",
@@ -421,12 +421,12 @@ def list_model_catalog() -> list[ModelCatalogEntry]:
             used_in_panels=("image_quality_enhancer",),
             used_in_features=("image_quality_enhancer.pft_sr",),
             purpose_tr=(
-                "Progressive Feature Transformation tabanlı yüksek sadakatli çözünürlük "
-                "artırma (halüsinasyonsuz super-resolution) modelidir."
+                "Progressive Focused Transformer (Long ve ark., CVPR 2025) tabanlı "
+                "tek görsel süper çözünürlük modelidir."
             ),
             purpose_en=(
-                "Progressive Feature Transformation super-resolution model for faithful, "
-                "non-hallucinating stimulus upscaling."
+                "Progressive Focused Transformer (Long et al., CVPR 2025) single-image "
+                "super-resolution model for stimulus upscaling."
             ),
             approx_size_mb=220,
             license="Apache-2.0 / Check Model Card",

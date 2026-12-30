@@ -102,7 +102,7 @@ export const trDict: TranslationDict = {
     licenseLabel: "Lisans & Ticari Kullanım",
     sharedRepoTitle: "Paylaşılan Önbellek Deposu",
     nonCommercialWarning:
-      "Bu model ticari olmayan / akademik kullanım kısıtlamasına sahiptir. Ticari dağıtımda BiRefNet veya U2-Net önerilir.",
+      "Bu model ticari olmayan / akademik kullanım kısıtlamasına sahiptir. Ticari dağıtımda BiRefNet önerilir.",
     diskStatus: "Önbellek Durumu",
     approxDownload: "Tahmini İndirme",
     actualSize: "Disk Boyutu",

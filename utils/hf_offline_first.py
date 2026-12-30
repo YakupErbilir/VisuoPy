@@ -19,7 +19,7 @@ from utils.config_manager import resolve_hf_cache_dir
 
 T = TypeVar("T")
 
-_HF_LOG = logging.getLogger("YERB.hf")
+_HF_LOG = logging.getLogger("visuopy.hf")
 
 
 def _materialized_nosymlink_dir(repo_id: str) -> Path | None:

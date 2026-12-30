@@ -1,4 +1,4 @@
-"""Scientific accuracy & mathematical invariant tests for YERB Suite backend."""
+"""Scientific accuracy & mathematical invariant tests for VisuoPy backend."""
 
 from __future__ import annotations
 

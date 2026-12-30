@@ -102,7 +102,7 @@ export const enDict: TranslationDict = {
     licenseLabel: "License & Commercial Use",
     sharedRepoTitle: "Shared Cache Repository",
     nonCommercialWarning:
-      "This model carries a non-commercial / academic-only license. Consider BiRefNet or U2-Net for commercial distribution.",
+      "This model carries a non-commercial / academic-only license. Consider BiRefNet for commercial distribution.",
     diskStatus: "Cache Status",
     approxDownload: "Estimated Download",
     actualSize: "Disk Size",

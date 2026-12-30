@@ -663,7 +663,7 @@ def run_python_lab_job(jobs: JobManager, job_id: str, payload: dict[str, Any]) -
     timeout_sec = max(10, min(3600, int(payload.get("timeout_sec", 300) or 300)))
     output_dir = str(payload.get("output_dir") or "").strip()
     if not output_dir:
-        output_dir = str(Path(tempfile.gettempdir()) / f"yerb_py_lab_{job_id[:8]}")
+        output_dir = str(Path(tempfile.gettempdir()) / f"visuopy_py_lab_{job_id[:8]}")
 
     stdout_parts: list[str] = []
     stderr_parts: list[str] = []
@@ -736,7 +736,7 @@ def run_python_lab_job(jobs: JobManager, job_id: str, payload: dict[str, Any]) -
             )
         return offset
 
-    with tempfile.TemporaryDirectory(prefix="yerb_py_lab_") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix="visuopy_py_lab_") as tmp_dir:
         tmp_path = Path(tmp_dir)
         spec_path = tmp_path / "spec.json"
         event_path = tmp_path / "events.jsonl"

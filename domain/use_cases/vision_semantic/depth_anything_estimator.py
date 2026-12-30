@@ -135,7 +135,7 @@ class DepthAnythingEstimator:
         )
         self._model.to(device)
         self._model.eval()
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=depth_anything_v2 model=%s torch_device=%s",
             model_id,
             device,

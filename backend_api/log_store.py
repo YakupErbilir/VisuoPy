@@ -1,4 +1,4 @@
-"""Thread-safe in-memory ring buffer log store for the YERB Suite FastAPI sidecar."""
+"""Thread-safe in-memory ring buffer log store for the VisuoPy FastAPI sidecar."""
 
 from __future__ import annotations
 

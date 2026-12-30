@@ -1,1 +1,1 @@
-"""YERB Suite test suite."""
+"""VisuoPy test suite."""

@@ -16,7 +16,7 @@ so persistence can be swapped or wrapped in tests without touching every entry p
 ``AppConfigService(impl=mock)`` and pass it to ``set_app_config_instance`` to inject
 a fake ``ConfigManager``-shaped object.
 
-**Presentation import rule:** ``panels/``, ``yerb_suite.py``, ``nav_rail.py`` should call
+**Presentation import rule:** ``panels/``, ``main.py``, ``nav_rail.py`` should call
 ``app_config()`` for persistence — not ``from utils.config_manager import ConfigManager``.
 See ``docs/ARCHITECTURE_BOUNDARIES.md`` — *Application persistence & config (strategy)*.
 """

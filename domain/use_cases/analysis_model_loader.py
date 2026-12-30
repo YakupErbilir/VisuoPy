@@ -140,7 +140,7 @@ def _cascade_from_path(cascade_path: str) -> Any | None:
                 return cc2
         tdir = tempfile.gettempdir()
         if tdir:
-            dest = os.path.join(tdir, "yerb_haarcascade_frontalface_default.xml")
+            dest = os.path.join(tdir, "visuopy_haarcascade_frontalface_default.xml")
             try:
                 shutil.copy2(cascade_path, dest)
                 cc3 = cv2.CascadeClassifier(dest)
@@ -212,7 +212,7 @@ def load_analysis_inference_state(
     ``get_models_base_dir`` uygulama tarafından sağlanmalıdır
     (``check_onnx_model`` / ``check_onnx_classifier_hq`` / ``get_models_dir``).
     ONNX dosya önceliği (seg/HQ): ``utils.config_manager.resolve_prefer_accurate`` —
-    GPU hızlandırıcısı varsa daha büyük modeller önce; ``YERB_ONNX_PREFER_ACCURATE`` ile elle ayar.
+    GPU hızlandırıcısı varsa daha büyük modeller önce; ``VISUOPY_ONNX_PREFER_ACCURATE`` ile elle ayar.
 
     Second return value: side-effect tuples for AnalysisWorker:
     - ``("log_tr", translation_key, level, format_kwargs_dict)``
@@ -243,11 +243,11 @@ def load_analysis_inference_state(
 
     if "classification_mobilenet" in selected_metrics or "classification_mobilevit" in selected_metrics:
         try:
-            model_path = os.environ.get("YERB_ONNX_MODEL_PATH")
+            model_path = os.environ.get("VISUOPY_ONNX_MODEL_PATH")
             if not model_path:
                 model_path = resolve_onnx_classifier_path()
                 if model_path:
-                    os.environ["YERB_ONNX_MODEL_PATH"] = model_path
+                    os.environ["VISUOPY_ONNX_MODEL_PATH"] = model_path
 
             if model_path and os.path.exists(model_path):
                 onnx_session = create_onnx_inference_session(model_path)

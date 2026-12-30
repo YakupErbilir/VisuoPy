@@ -10,7 +10,7 @@ def pick_torch_device(explicit: str | None = None) -> str:
     Tek Torch cihaz seçimi: mümkünse ``cuda``, Apple'da ``mps``, aksi ``cpu``.
 
     Analyzer (RT-DETR, SigLIP, BLIP, EMOTIC, PerceptCLIP), IQE sağlayıcıları ve AI sınıflandırma
-    bu seçimi paylaşır; ``YERB_TORCH_DEVICE`` ile cpu/cuda/mps zorlanabilir.
+    bu seçimi paylaşır; ``VISUOPY_TORCH_DEVICE`` ile cpu/cuda/mps zorlanabilir.
     """
     if explicit:
         e = explicit.strip().lower()
@@ -34,7 +34,7 @@ def pick_torch_device(explicit: str | None = None) -> str:
                     _logger.warning("MPS probe failed, falling back to CPU: %s", e)
                 return "cpu"
             return "cpu"
-    force = os.environ.get("YERB_TORCH_DEVICE", "").strip().lower()
+    force = os.environ.get("VISUOPY_TORCH_DEVICE", "").strip().lower()
     if force in ("cpu", "cuda", "mps"):
         return pick_torch_device(force)
     try:
@@ -121,7 +121,7 @@ def log_compute_runtime_bootstrap(logger: logging.Logger | None = None, *, level
     Uygulama açılışında bir kez: Torch (CUDA/MPS/CPU) ve ONNX Runtime provider özeti.
     EXE ortamında sorun ayıklama için ``session_log`` içinde politika görünür kalır.
     """
-    log = logger or logging.getLogger("YERB.runtime")
+    log = logger or logging.getLogger("visuopy.runtime")
     ts = torch_runtime_summary()
     ort = onnxruntime_runtime_summary()
     log.log(
@@ -135,9 +135,9 @@ def log_compute_runtime_bootstrap(logger: logging.Logger | None = None, *, level
         ort.get("available_providers", "?"),
         ort.get("gpu_acceleration_possible", "?"),
     )
-    if os.environ.get("YERB_TORCH_DEVICE", "").strip():
+    if os.environ.get("VISUOPY_TORCH_DEVICE", "").strip():
         log.log(
             level,
-            "YERB_TORCH_DEVICE override aktif: %r",
-            os.environ.get("YERB_TORCH_DEVICE", "").strip(),
+            "VISUOPY_TORCH_DEVICE override aktif: %r",
+            os.environ.get("VISUOPY_TORCH_DEVICE", "").strip(),
         )

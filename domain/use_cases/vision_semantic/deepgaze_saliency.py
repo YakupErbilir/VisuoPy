@@ -204,7 +204,7 @@ class DeepGazeSaliencyPredictor:
         self._device = device
         self._model.to(device)
         self._model.eval()
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=deepgaze_iie model=%s torch_device=%s",
             model_id,
             device,

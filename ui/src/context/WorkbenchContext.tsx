@@ -66,7 +66,7 @@ function readInitialPreferences(): AppPreferences {
   let surface: SurfaceStyle = DEFAULT_PREFERENCES.surface_style;
   let ambientFx: AmbientFxMode = DEFAULT_PREFERENCES.ambient_fx ?? "both";
   try {
-    const a = window.localStorage.getItem("yerb.accent");
+    const a = window.localStorage.getItem("visuopy.accent");
     if (
       a === "cobalt" ||
       a === "amber" ||
@@ -77,7 +77,7 @@ function readInitialPreferences(): AppPreferences {
     ) {
       accent = a;
     }
-    const s = window.localStorage.getItem("yerb.surface");
+    const s = window.localStorage.getItem("visuopy.surface");
     if (s === "flat" || s === "glass" || s === "liquid") {
       surface = s;
     }
@@ -223,7 +223,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const [fileMode, setFileModeState] = useState<FileMode>(() => {
     try {
-      const stored = window.localStorage.getItem("yerb.fileMode");
+      const stored = window.localStorage.getItem("visuopy.fileMode");
       if (stored === "single" || stored === "batch") return stored;
     } catch {
       // ignore
@@ -254,7 +254,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     try {
-      const stored = window.localStorage.getItem("yerb.theme");
+      const stored = window.localStorage.getItem("visuopy.theme");
       if (stored === "darkroom" || stored === "daylight") return stored;
     } catch {
       // ignore
@@ -390,7 +390,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     try {
-      window.localStorage.setItem("yerb.theme", theme);
+      window.localStorage.setItem("visuopy.theme", theme);
     } catch {
       // ignore
     }
@@ -421,7 +421,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({
     const accent = preferences.accent_preset || "iris";
     document.documentElement.setAttribute("data-accent", accent);
     try {
-      window.localStorage.setItem("yerb.accent", accent);
+      window.localStorage.setItem("visuopy.accent", accent);
     } catch {
       // ignore
     }
@@ -431,7 +431,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({
     const surface = preferences.surface_style || "glass";
     document.documentElement.setAttribute("data-surface", surface);
     try {
-      window.localStorage.setItem("yerb.surface", surface);
+      window.localStorage.setItem("visuopy.surface", surface);
     } catch {
       // ignore
     }
@@ -729,7 +729,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({
     (next: FileMode) => {
       setFileModeState(next);
       try {
-        window.localStorage.setItem("yerb.fileMode", next);
+        window.localStorage.setItem("visuopy.fileMode", next);
       } catch {
         // ignore
       }

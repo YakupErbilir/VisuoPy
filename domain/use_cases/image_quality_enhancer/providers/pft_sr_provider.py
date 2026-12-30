@@ -282,7 +282,7 @@ class PftSrProvider(IqeProviderBase):
                 raise FileNotFoundError("AuraSR proxy checkpoint missing")
             model.upsampler.load_state_dict(checkpoint, strict=True)
             self._runtime_model = model
-            logging.getLogger("YERB.hf").info(
+            logging.getLogger("visuopy.hf").info(
                 "IQE model runtime: provider=pft_sr_proxy model_id=%s torch_device=%s",
                 proxy_model_id,
                 dev,

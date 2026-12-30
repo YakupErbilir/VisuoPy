@@ -1,5 +1,5 @@
 """
-YERB Suite - Yapılandırma Yöneticisi ve Dosya İşlemleri
+VisuoPy - Yapılandırma Yöneticisi ve Dosya İşlemleri
 
 ``json_safe_deep`` / ``preset_params_to_json_safe`` burada **re-export** edilir
 (``from utils.json_safe import …`` ile aynı nesneler). Yalnızca serileştirme
@@ -42,15 +42,15 @@ def get_resource_path(relative_path: str) -> str:
 def get_user_data_dir() -> str:
     r"""
     Kullanıcı verilerinin saklanacağı yazılabilir dizini döndürür.
-    Windows: %LOCALAPPDATA%\YERB_Suite
+    Windows: %LOCALAPPDATA%\VisuoPy
     """
     app_data = os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA')
     if app_data:
-        user_dir = os.path.join(app_data, 'YERB_Suite')
+        user_dir = os.path.join(app_data, 'VisuoPy')
     else:
-        # Fallback: kullanıcı dizini altında .yerb_suite klasörü
+        # Fallback: kullanıcı dizini altında .visuopy klasörü
         user_home = os.path.expanduser('~')
-        user_dir = os.path.join(user_home, '.yerb_suite')
+        user_dir = os.path.join(user_home, '.visuopy')
     
     os.makedirs(user_dir, exist_ok=True)
     return user_dir
@@ -58,7 +58,7 @@ def get_user_data_dir() -> str:
 def get_config_dir() -> str:
     r"""
     Config dosyalarının saklanacağı dizini döndürür.
-    Yapı: %LOCALAPPDATA%\YERB_Suite\config
+    Yapı: %LOCALAPPDATA%\VisuoPy\config
     """
     config_dir = os.path.join(get_user_data_dir(), 'config')
     os.makedirs(config_dir, exist_ok=True)
@@ -67,7 +67,7 @@ def get_config_dir() -> str:
 def get_logs_dir() -> str:
     r"""
     Log dosyalarının saklanacağı dizini döndürür.
-    Yapı: %LOCALAPPDATA%\YERB_Suite\logs
+    Yapı: %LOCALAPPDATA%\VisuoPy\logs
     """
     logs_dir = os.path.join(get_user_data_dir(), 'logs')
     os.makedirs(logs_dir, exist_ok=True)
@@ -76,7 +76,7 @@ def get_logs_dir() -> str:
 def get_profiles_dir() -> str:
     r"""
     Profil dosyalarının saklanacağı dizini döndürür.
-    Yapı: %LOCALAPPDATA%\YERB_Suite\profiles
+    Yapı: %LOCALAPPDATA%\VisuoPy\profiles
     """
     profiles_dir = os.path.join(get_user_data_dir(), 'profiles')
     os.makedirs(profiles_dir, exist_ok=True)
@@ -85,7 +85,7 @@ def get_profiles_dir() -> str:
 def get_scenarios_dir() -> str:
     r"""
     Senaryo dosyalarının saklanacağı dizini döndürür.
-    Yapı: %LOCALAPPDATA%\YERB_Suite\scenarios
+    Yapı: %LOCALAPPDATA%\VisuoPy\scenarios
     """
     scenarios_dir = os.path.join(get_user_data_dir(), 'scenarios')
     os.makedirs(scenarios_dir, exist_ok=True)
@@ -325,10 +325,10 @@ def init_directories():
     scenarios_dir = get_scenarios_dir()
     
     # Log dosyası yolu
-    log_path = os.path.join(user_dir, 'yerb_debug.log')
+    log_path = os.path.join(user_dir, 'visuopy_debug.log')
     
     # Ana config dosyası
-    config_file = os.path.join(config_dir, 'yerb_config.json')
+    config_file = os.path.join(config_dir, 'visuopy_config.json')
     
     if not os.path.exists(config_file):
         default_config = {
@@ -385,8 +385,8 @@ def ensure_user_files():
     Kullanıcı veri dizininde gerekli dosyaları kontrol eder, yoksa oluşturur.
     """
     user_dir = get_user_data_dir()
-    presets_path = os.path.join(user_dir, 'yerb_presets.json')
-    log_path = os.path.join(user_dir, 'yerb_debug.log')
+    presets_path = os.path.join(user_dir, 'visuopy_presets.json')
+    log_path = os.path.join(user_dir, 'visuopy_debug.log')
     
     if not os.path.exists(presets_path):
         default_presets = {
@@ -453,7 +453,7 @@ def get_models_dir() -> str:
     return models_dir
 
 # Analyzer / IQE — Torch/HF vision (SigLIP 2, HSEmotion ONNX, PerceptCLIP, Florence-2, Grounding DINO, RT-DETRv2).
-# ``YERB_*_MODEL`` ortam değişkenleriyle override edilebilir.
+# ``VISUOPY_*_MODEL`` ortam değişkenleriyle override edilebilir.
 DEFAULT_VISION_EMOTIC_HF = "sb-ai-lab/EmotiEffLib-enet-b0-8-va-mtl"
 DEFAULT_VISION_PERCEPTCLIP_HF = "PerceptCLIP/PerceptCLIP_Emotions"
 DEFAULT_VISION_SIGLIP_HF = "google/siglip2-base-patch16-224"
@@ -483,116 +483,116 @@ DEFAULT_VISION_STUDIO_LAMA_HF = "Carve/LaMa-ONNX"
 DEFAULT_DETECTION_MODE = "quality"
 
 def default_vision_emotic_hf_id() -> str:
-    return os.environ.get("YERB_EMOTIC_MODEL", "").strip() or DEFAULT_VISION_EMOTIC_HF
+    return os.environ.get("VISUOPY_EMOTIC_MODEL", "").strip() or DEFAULT_VISION_EMOTIC_HF
 
 def default_vision_perceptclip_hf_id() -> str:
     return (
-        os.environ.get("YERB_PERCEPTCLIP_MODEL", "").strip()
+        os.environ.get("VISUOPY_PERCEPTCLIP_MODEL", "").strip()
         or DEFAULT_VISION_PERCEPTCLIP_HF
     )
 
 def default_vision_siglip_hf_id() -> str:
-    return os.environ.get("YERB_SIGLIP_MODEL", "").strip() or DEFAULT_VISION_SIGLIP_HF
+    return os.environ.get("VISUOPY_SIGLIP_MODEL", "").strip() or DEFAULT_VISION_SIGLIP_HF
 
 def default_vision_florence2_hf_id() -> str:
     return (
-        os.environ.get("YERB_FLORENCE2_MODEL", "").strip()
+        os.environ.get("VISUOPY_FLORENCE2_MODEL", "").strip()
         or DEFAULT_VISION_FLORENCE2_HF
     )
 
 def default_vision_blip_hf_id() -> str:
-    return os.environ.get("YERB_BLIP_MODEL", "").strip() or default_vision_florence2_hf_id()
+    return os.environ.get("VISUOPY_BLIP_MODEL", "").strip() or default_vision_florence2_hf_id()
 
 def default_vision_grounding_dino_hf_id() -> str:
     return (
-        os.environ.get("YERB_GROUNDING_DINO_MODEL", "").strip()
+        os.environ.get("VISUOPY_GROUNDING_DINO_MODEL", "").strip()
         or DEFAULT_VISION_GROUNDING_DINO_HF
     )
 
 def default_vision_depth_anything_hf_id() -> str:
     return (
-        os.environ.get("YERB_DEPTH_ANYTHING_MODEL", "").strip()
+        os.environ.get("VISUOPY_DEPTH_ANYTHING_MODEL", "").strip()
         or DEFAULT_VISION_DEPTH_ANYTHING_HF
     )
 
 def default_vision_dinov2_hf_id() -> str:
     return (
-        os.environ.get("YERB_DINOV2_MODEL", "").strip()
+        os.environ.get("VISUOPY_DINOV2_MODEL", "").strip()
         or DEFAULT_VISION_DINOV2_HF
     )
 
 def default_vision_deepgaze_hf_id() -> str:
     return (
-        os.environ.get("YERB_DEEPGAZE_MODEL", "").strip()
+        os.environ.get("VISUOPY_DEEPGAZE_MODEL", "").strip()
         or DEFAULT_VISION_DEEPGAZE_HF
     )
 
 def default_vision_memorability_hf_id() -> str:
     return (
-        os.environ.get("YERB_MEMORABILITY_MODEL", "").strip()
+        os.environ.get("VISUOPY_MEMORABILITY_MODEL", "").strip()
         or DEFAULT_VISION_MEMORABILITY_HF
     )
 
 def default_vision_rtdetr_hf_id() -> str:
-    return os.environ.get("YERB_RTDETR_MODEL", "").strip() or DEFAULT_VISION_RTDETR_HF
+    return os.environ.get("VISUOPY_RTDETR_MODEL", "").strip() or DEFAULT_VISION_RTDETR_HF
 
 def default_vision_iqe_aurasr_hf_id() -> str:
-    return os.environ.get("YERB_IQE_AURASR_MODEL", "").strip() or DEFAULT_VISION_IQE_AURASR_HF
+    return os.environ.get("VISUOPY_IQE_AURASR_MODEL", "").strip() or DEFAULT_VISION_IQE_AURASR_HF
 
 def default_vision_iqe_pftsr_hf_id() -> str:
-    return os.environ.get("YERB_IQE_PFTSR_MODEL", "").strip() or DEFAULT_VISION_IQE_PFTSR_HF
+    return os.environ.get("VISUOPY_IQE_PFTSR_MODEL", "").strip() or DEFAULT_VISION_IQE_PFTSR_HF
 
 def default_vision_iqe_restormer_hf_id() -> str:
     return (
-        os.environ.get("YERB_IQE_RESTORMER_MODEL", "").strip()
+        os.environ.get("VISUOPY_IQE_RESTORMER_MODEL", "").strip()
         or DEFAULT_VISION_IQE_RESTORMER_HF
     )
 
 def default_vision_iqe_scunet_hf_id() -> str:
-    return os.environ.get("YERB_IQE_SCUNET_MODEL", "").strip() or DEFAULT_VISION_IQE_SCUNET_HF
+    return os.environ.get("VISUOPY_IQE_SCUNET_MODEL", "").strip() or DEFAULT_VISION_IQE_SCUNET_HF
 
 def default_vision_iqe_fftformer_hf_id() -> str:
     return (
-        os.environ.get("YERB_IQE_FFTFORMER_MODEL", "").strip()
+        os.environ.get("VISUOPY_IQE_FFTFORMER_MODEL", "").strip()
         or DEFAULT_VISION_IQE_FFTFORMER_HF
     )
 
 def default_vision_iqe_swinir_hf_id() -> str:
-    return os.environ.get("YERB_IQE_SWINIR_MODEL", "").strip() or DEFAULT_VISION_IQE_SWINIR_HF
+    return os.environ.get("VISUOPY_IQE_SWINIR_MODEL", "").strip() or DEFAULT_VISION_IQE_SWINIR_HF
 
 def default_vision_studio_birefnet_hf_id() -> str:
     return (
-        os.environ.get("YERB_STUDIO_BIREFNET_MODEL", "").strip()
+        os.environ.get("VISUOPY_STUDIO_BIREFNET_MODEL", "").strip()
         or DEFAULT_VISION_STUDIO_BIREFNET_HF
     )
 
 def default_vision_studio_birefnet_hr_hf_id() -> str:
     return (
-        os.environ.get("YERB_STUDIO_BIREFNET_HR_MODEL", "").strip()
+        os.environ.get("VISUOPY_STUDIO_BIREFNET_HR_MODEL", "").strip()
         or DEFAULT_VISION_STUDIO_BIREFNET_HR_HF
     )
 
 def default_vision_studio_rmbg_hf_id() -> str:
-    return os.environ.get("YERB_STUDIO_RMBG_MODEL", "").strip() or DEFAULT_VISION_STUDIO_RMBG_HF
+    return os.environ.get("VISUOPY_STUDIO_RMBG_MODEL", "").strip() or DEFAULT_VISION_STUDIO_RMBG_HF
 
 def default_vision_studio_inspyrenet_hf_id() -> str:
     return (
-        os.environ.get("YERB_STUDIO_INSPYRENET_MODEL", "").strip()
+        os.environ.get("VISUOPY_STUDIO_INSPYRENET_MODEL", "").strip()
         or DEFAULT_VISION_STUDIO_INSPYRENET_HF
     )
 
 def default_vision_studio_u2net_hf_id() -> str:
-    return os.environ.get("YERB_STUDIO_U2NET_MODEL", "").strip() or DEFAULT_VISION_STUDIO_U2NET_HF
+    return os.environ.get("VISUOPY_STUDIO_U2NET_MODEL", "").strip() or DEFAULT_VISION_STUDIO_U2NET_HF
 
 def default_vision_studio_lama_hf_id() -> str:
-    return os.environ.get("YERB_STUDIO_LAMA_MODEL", "").strip() or DEFAULT_VISION_STUDIO_LAMA_HF
+    return os.environ.get("VISUOPY_STUDIO_LAMA_MODEL", "").strip() or DEFAULT_VISION_STUDIO_LAMA_HF
 
 def default_detection_mode() -> str:
     """
     Analyzer nesne tespiti: ``quality`` = RT-DETR (HF önbelleği gerekir), ``off`` = kapalı.
     Eski ``fast`` (YOLO) artık desteklenmez; çağıranlar ``merge_analyzer_step_params`` ile ``quality``ye normalize edilir.
     """
-    v = os.environ.get("YERB_DETECTION_MODE", "").strip().lower() or DEFAULT_DETECTION_MODE
+    v = os.environ.get("VISUOPY_DETECTION_MODE", "").strip().lower() or DEFAULT_DETECTION_MODE
     if v == "fast":
         return "quality"
     return v if v in {"quality", "off"} else DEFAULT_DETECTION_MODE
@@ -643,12 +643,12 @@ def resolve_prefer_accurate(explicit: bool | None) -> bool:
     False: daha hafif dosyalara öncelik (yalnız CPU veya hız önceliği).
 
     ``explicit is None`` iken:
-    - ``YERB_ONNX_PREFER_ACCURATE`` ortam değişkeni: ``accurate|light|gpu|cpu|1|0`` vb.
+    - ``VISUOPY_ONNX_PREFER_ACCURATE`` ortam değişkeni: ``accurate|light|gpu|cpu|1|0`` vb.
     - tanımsızsa: ``onnx_accelerator_available()`` (GPU varsa doğru model önceliği).
     """
     if explicit is not None:
         return explicit
-    ev = os.environ.get("YERB_ONNX_PREFER_ACCURATE", "").strip().lower()
+    ev = os.environ.get("VISUOPY_ONNX_PREFER_ACCURATE", "").strip().lower()
     if ev in ("0", "false", "no", "off", "light", "cpu", "fast", "small"):
         return False
     if ev in ("1", "true", "yes", "on", "accurate", "gpu", "heavy", "large"):
@@ -789,12 +789,12 @@ def check_onnx_classifier_hq(
     ImageNet-1000 benzeri kalite sınıflandırma ONNX'i (ConvNeXt/EfficientNet vb.).
 
     Öncelik:
-    1. ``YERB_ONNX_CLASSIFIER_HQ_PATH`` ortam değişkeni (tam dosya yolu)
+    1. ``VISUOPY_ONNX_CLASSIFIER_HQ_PATH`` ortam değişkeni (tam dosya yolu)
     2. ``model_name`` (``models/`` altında)
     3. Dosya adı listesi: GPU kullanılabiliyorsa (veya ``prefer_accurate``) daha büyük
        mimariler önce; aksi halde daha hafif dosyalar önce (bkz. ``resolve_prefer_accurate``).
     """
-    env = os.environ.get("YERB_ONNX_CLASSIFIER_HQ_PATH", "").strip()
+    env = os.environ.get("VISUOPY_ONNX_CLASSIFIER_HQ_PATH", "").strip()
     if env and os.path.isfile(env):
         return env
 
@@ -824,12 +824,12 @@ def check_yolo_onnx_path(
     Nesne tespiti ONNX — GPU ile aynı ``InferenceSession`` zinciri (CUDA/DirectML/CPU).
 
     Öncelik:
-    1. ``YERB_ONNX_YOLO_PATH`` (tam dosya yolu)
+    1. ``VISUOPY_ONNX_YOLO_PATH`` (tam dosya yolu)
     2. ``model_name`` (``models/`` altında)
     3. GPU hızlandırıcısı varsa (veya ``prefer_accurate``): ``yolov8x/l/m/…`` önce;
        yalnız CPU'da: ``yolov8n/s/m/…`` önce (daha hafif).
     """
-    env = os.environ.get("YERB_ONNX_YOLO_PATH", "").strip()
+    env = os.environ.get("VISUOPY_ONNX_YOLO_PATH", "").strip()
     if env and os.path.isfile(env):
         return env
 
@@ -859,12 +859,12 @@ def check_segmentation_onnx_path(
     Semantik segmentasyon ONNX — GPU ile aynı oturum zinciri.
 
     Öncelik:
-    1. ``YERB_ONNX_SEGMENTATION_PATH`` (tam dosya yolu)
+    1. ``VISUOPY_ONNX_SEGMENTATION_PATH`` (tam dosya yolu)
     2. ``model_name`` (``models/`` altında)
     3. GPU varsa (veya ``prefer_accurate``): ResNet101/50 önce; yalnız CPU'da:
        MobileNet / genel adlar önce (daha hafif).
     """
-    env = os.environ.get("YERB_ONNX_SEGMENTATION_PATH", "").strip()
+    env = os.environ.get("VISUOPY_ONNX_SEGMENTATION_PATH", "").strip()
     if env and os.path.isfile(env):
         return env
 
@@ -1827,5 +1827,5 @@ class ConfigManager:
         """Oturum bazlı log dosyası (bir process içinde tek yol önbelleklenir)."""
         if self._current_log_file is None:
             ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-            self._current_log_file = os.path.join(self._logs_dir, f"yerb_session_{ts}.log")
+            self._current_log_file = os.path.join(self._logs_dir, f"visuopy_session_{ts}.log")
         return self._current_log_file

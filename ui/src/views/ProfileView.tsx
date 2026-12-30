@@ -268,7 +268,7 @@ export const ProfileView: React.FC = () => {
     if (!selectedProfile) return;
     try {
       const res = await api.exportProfile(selectedProfile.key);
-      downloadJsonFile(`yerb_profile_${res.key}.json`, res.profile);
+      downloadJsonFile(`visuopy_profile_${res.key}.json`, res.profile);
     } catch (err) {
       notifyErr(err);
     }
@@ -1171,7 +1171,7 @@ export const ProfileView: React.FC = () => {
                             type="button"
                             onClick={() =>
                               downloadJsonFile(
-                                `yerb_presets_${activeProfileKey}.json`,
+                                `visuopy_presets_${activeProfileKey}.json`,
                                 allPresets
                               )
                             }

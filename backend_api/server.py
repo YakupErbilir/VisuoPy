@@ -1,4 +1,4 @@
-"""FastAPI + WebSocket sidecar exposing YERB Suite domain and application logic.
+"""FastAPI + WebSocket sidecar exposing VisuoPy domain and application logic.
 
 Binds strictly to loopback (default ``127.0.0.1:8765``) for the Tauri v2 + React UI.
 Contains zero Qt imports.
@@ -638,7 +638,7 @@ def create_app(
     static_ui_dir: Path | None = None,
     allow_python_lab: bool = True,
 ) -> FastAPI:
-    """Create and configure the YERB Suite FastAPI sidecar application."""
+    """Create and configure the VisuoPy FastAPI sidecar application."""
     app = FastAPI(
         title="VisuoPy Sidecar API",
         version=_API_VERSION,
@@ -686,7 +686,7 @@ def create_app(
         installed_count = sum(1 for item in catalog if item["installed"])
         return {
             "status": "ok",
-            "service": "yerb-suite-api",
+            "service": "visuopy-api",
             "version": _API_VERSION,
             "models_total": len(catalog),
             "models_installed": installed_count,
@@ -1700,7 +1700,7 @@ def create_app(
     def clear_temp_cache() -> dict[str, Any]:
         tmp_dir = Path(tempfile.gettempdir())
         deleted = 0
-        for pattern in ("yerb_*", "*.preview.*", "*_preview.tmp"):
+        for pattern in ("visuopy_*", "*.preview.*", "*_preview.tmp"):
             for entry in tmp_dir.glob(pattern):
                 if entry.is_file():
                     try:

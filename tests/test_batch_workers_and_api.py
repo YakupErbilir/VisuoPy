@@ -255,7 +255,7 @@ def test_scenario_three_step_chain_end_to_end(tmp_path: Path):
         csv_files = list(out_dir.glob("analysis_*.csv"))
         assert len(csv_files) == 1
         # Temp staging folders must be cleaned up
-        assert not any(p.name.startswith(".yerb_scenario_tmp_") for p in out_dir.iterdir())
+        assert not any(p.name.startswith(".visuopy_scenario_tmp_") for p in out_dir.iterdir())
 
 
 def test_live_thumb_helper_and_throttler():

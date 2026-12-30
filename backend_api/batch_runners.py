@@ -1,4 +1,4 @@
-"""Qt-free batch worker runners wrapping YERB Suite pure domain use cases."""
+"""Qt-free batch worker runners wrapping VisuoPy pure domain use cases."""
 
 from __future__ import annotations
 
@@ -534,7 +534,7 @@ def undo_renamer_batch(pairs: list[dict[str, str]]) -> dict[str, Any]:
 
     staged: list[tuple[Path, Path, Path]] = []
     for src, dst in to_restore:
-        tmp_path = src.parent / f".__yerb_undo_{uuid.uuid4().hex[:8]}_{src.name}"
+        tmp_path = src.parent / f".__visuopy_undo_{uuid.uuid4().hex[:8]}_{src.name}"
         try:
             src.rename(tmp_path)
             staged.append((src, tmp_path, dst))
@@ -732,7 +732,7 @@ def run_renamer_job(
                 jobs.finish_job(job_id, status="cancelled", result=result, message="Renamer cancelled")
             return result
 
-        tmp_name = f".__yerb_tmp_{uuid.uuid4().hex[:8]}_{src.name}"
+        tmp_name = f".__visuopy_tmp_{uuid.uuid4().hex[:8]}_{src.name}"
         tmp_path = src.parent / tmp_name
         try:
             src.rename(tmp_path)
@@ -1552,7 +1552,7 @@ def run_scenario_job(
         return result
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    tmp_root = out_dir / f".yerb_scenario_tmp_{uuid.uuid4().hex[:8]}"
+    tmp_root = out_dir / f".visuopy_scenario_tmp_{uuid.uuid4().hex[:8]}"
     current_in = in_dir
     step_results: list[dict[str, Any]] = []
     step_errors: list[str] = []

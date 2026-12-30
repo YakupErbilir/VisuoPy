@@ -25,18 +25,18 @@ fn sidecar_already_running() -> bool {
 fn locate_bundled_sidecar(app: &tauri::App) -> Option<PathBuf> {
     if let Ok(exe_path) = std::env::current_exe() {
         if let Some(dir) = exe_path.parent() {
-            let candidate = dir.join("yerb-api-sidecar.exe");
+            let candidate = dir.join("visuopy-api-sidecar.exe");
             if candidate.is_file() {
                 return Some(candidate);
             }
-            let res_candidate = dir.join("resources").join("yerb-api-sidecar.exe");
+            let res_candidate = dir.join("resources").join("visuopy-api-sidecar.exe");
             if res_candidate.is_file() {
                 return Some(res_candidate);
             }
         }
     }
     if let Ok(res_dir) = app.path().resource_dir() {
-        let candidate = res_dir.join("yerb-api-sidecar.exe");
+        let candidate = res_dir.join("visuopy-api-sidecar.exe");
         if candidate.is_file() {
             return Some(candidate);
         }

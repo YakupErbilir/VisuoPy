@@ -51,7 +51,7 @@ class GroundingDinoDetector:
         )
         self._model.to(device)
         self._model.eval()
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=grounding_dino model=%s torch_device=%s",
             model_id,
             device,

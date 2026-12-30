@@ -99,7 +99,7 @@ class PerceptclipEmotionsPredictor:
         )
 
         spec = importlib.util.spec_from_file_location(
-            "yerb_perceptclip_emotions_modeling", mpy
+            "visuopy_perceptclip_emotions_modeling", mpy
         )
         if spec is None or spec.loader is None:
             raise RuntimeError("Could not load PerceptCLIP modeling.py from Hub")
@@ -116,7 +116,7 @@ class PerceptclipEmotionsPredictor:
         )
         self._model = ctor().to(device)
         self._model.eval()
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=perceptclip repo=%s torch_device=%s",
             self._repo_id,
             device,

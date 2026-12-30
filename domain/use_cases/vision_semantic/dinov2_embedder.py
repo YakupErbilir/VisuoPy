@@ -164,7 +164,7 @@ class Dinov2Embedder:
         )
         self._model.to(device)
         self._model.eval()
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=dinov2 model=%s torch_device=%s",
             model_id,
             device,

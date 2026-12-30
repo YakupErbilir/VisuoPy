@@ -1,4 +1,4 @@
-﻿# YERB Suite — Windows Setup (NSIS) Packaging Pipeline
+﻿# VisuoPy — Windows Setup (NSIS) Packaging Pipeline
 # Requires: Python 3.11+ with pyinstaller, Node.js 20+, Rust + Cargo (MSVC toolchain)
 
 param(
@@ -10,17 +10,17 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
-Write-Host "[1/4] Building Qt-free FastAPI sidecar (yerb-api-sidecar.exe)..." -ForegroundColor Cyan
-pyinstaller --noconfirm scripts/yerb_api_sidecar.spec
+Write-Host "[1/4] Building Qt-free FastAPI sidecar (visuopy-api-sidecar.exe)..." -ForegroundColor Cyan
+pyinstaller --noconfirm scripts/visuopy_api_sidecar.spec
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller sidecar build failed." }
 
 Write-Host "[2/4] Staging sidecar binary for Tauri bundle..." -ForegroundColor Cyan
 $ResDir = Join-Path $Root "ui\src-tauri\resources"
 New-Item -ItemType Directory -Force -Path $ResDir | Out-Null
-Copy-Item -Force (Join-Path $Root "dist\yerb-api-sidecar.exe") (Join-Path $ResDir "yerb-api-sidecar.exe")
+Copy-Item -Force (Join-Path $Root "dist\visuopy-api-sidecar.exe") (Join-Path $ResDir "visuopy-api-sidecar.exe")
 
 if ($SidecarOnly) {
-    Write-Host "Sidecar build complete: ui\src-tauri\resources\yerb-api-sidecar.exe" -ForegroundColor Green
+    Write-Host "Sidecar build complete: ui\src-tauri\resources\visuopy-api-sidecar.exe" -ForegroundColor Green
     exit 0
 }
 

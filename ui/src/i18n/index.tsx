@@ -55,7 +55,7 @@ export const I18nProvider: React.FC<{
     try {
       const saved =
         window.localStorage.getItem("visuopy.lang") ??
-        window.localStorage.getItem("yerb.lang");
+        window.localStorage.getItem("visuopy.lang");
       if (saved === "tr" || saved === "en") return saved;
       if (saved === "ku") return "tr";
     } catch {

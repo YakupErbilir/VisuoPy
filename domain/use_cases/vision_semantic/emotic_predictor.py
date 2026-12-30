@@ -5,7 +5,7 @@ Primary backend (default catalog entry ``sb-ai-lab/EmotiEffLib-enet-b0-8-va-mtl`
   Produces 8 discrete AffectNet emotions AND direct continuous neural Valence
   and Arousal regression outputs in [-1, 1] (``va_source="neural_mtl"``).
 
-Fallback backend (when ``YERB_EMOTIC_MODEL`` overrides to a HF ViT checkpoint):
+Fallback backend (when ``VISUOPY_EMOTIC_MODEL`` overrides to a HF ViT checkpoint):
   Transformers ``AutoModelForImageClassification`` with Warriner et al. (2013)
   ANEW lookup blend (``va_source="anew_lookup"``).
 """
@@ -169,7 +169,7 @@ class EmoticPredictor:
         self._onnx_session = sess
         self._onnx_input_name = sess.get_inputs()[0].name
         self._face_cascade = _load_haar_cascade()
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=hsemotion_onnx model=%s path=%s providers=%s",
             self._model_id,
             onnx_path.name,
@@ -193,7 +193,7 @@ class EmoticPredictor:
         )
         self._model.to(device)
         self._model.eval()
-        logging.getLogger("YERB.hf").info(
+        logging.getLogger("visuopy.hf").info(
             "Vision model runtime: kind=emotic_hf model=%s torch_device=%s",
             model_id,
             device,

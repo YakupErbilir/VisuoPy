@@ -1,12 +1,12 @@
 [package]
-name = "yerb-suite"
+name = "visuopy"
 version = "0.1.0"
-description = "YERB Suite — Optical Stimulus & Analysis Workbench"
-authors = ["YERB Suite"]
+description = "VisuoPy — Visual Stimulus & Analysis Workbench"
+authors = ["VisuoPy"]
 edition = "2021"
 
 [lib]
-name = "yerb_suite_lib"
+name = "visuopy_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

@@ -14,7 +14,7 @@ Varsayılan **SwinIR** (PyPI ``basicsr`` içinde ``swinir_arch`` vardır).
 
 Çevre:
 
-  YERB_IQE_SMOKE_CKPT  — mevcut bir ``.pth`` yolunu kullan (indirmeyi atlar).
+  VISUOPY_IQE_SMOKE_CKPT  — mevcut bir ``.pth`` yolunu kullan (indirmeyi atlar).
 """
 
 from __future__ import annotations
@@ -90,11 +90,11 @@ def main() -> int:
 
     img = Image.new("RGB", (128, 128), color=(90, 120, 140))
 
-    explicit = os.environ.get("YERB_IQE_SMOKE_CKPT", "").strip()
+    explicit = os.environ.get("VISUOPY_IQE_SMOKE_CKPT", "").strip()
     if explicit:
         ckpt = Path(explicit)
         if not ckpt.is_file():
-            print(f"ERROR: YERB_IQE_SMOKE_CKPT dosyası yok: {ckpt}", file=sys.stderr)
+            print(f"ERROR: VISUOPY_IQE_SMOKE_CKPT dosyası yok: {ckpt}", file=sys.stderr)
             return 1
     else:
         try:
