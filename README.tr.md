@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="ui/public/visuopy-logo.svg" alt="VisuoPy Logo" width="84" height="84" />
+<img src="docs/media/visuopy-banner.png" alt="VisuoPy — Görsel uyaran hazırlama, ölçme ve toplu işleme aracı" width="100%" />
 
-# VisuoPy
-
-**Görsel uyaranları hazırlama, normalleştirme, ölçme ve toplu işleme için tekrarlanabilir masaüstü ve web çalışma aracı.**
+<br />
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -16,7 +14,7 @@
 
 **[English](README.md) · [Türkçe](README.tr.md)**
 
-[Görsel Vitrin](#görsel-vitrin) · [Tanıtım Videosu](#etkileşimli-tur-ve-tanıtım-videosu) · [Mimari](#mimari) · [Modüller](#çalışma-alanı-modülleri-16-panel) · [Model Kataloğu](#model-kataloğu-v2-17-i̇zinli-yerel-yapay-zekâ-modeli) · [Hızlı Başlangıç](#hızlı-başlangıç)
+[Önayarlar Rehberi](#önayarlar-sistemi-nasıl-kullanılır) · [Senaryo Motoru Rehberi](#senaryo-motoru-scenario-runner-nasıl-kullanılır) · [Görsel Vitrin](#görsel-vitrin) · [Mimari](#mimari) · [Modüller](#çalışma-alanı-modülleri-16-panel) · [Hızlı Başlangıç](#hızlı-başlangıç)
 
 </div>
 
@@ -38,6 +36,57 @@ VisuoPy, parçalanmış uyaran hazırlama betiklerini ve genel amaçlı görsel 
 | **Yerel Öncelikli & Satır İçi Model Kapısı** | **17 isteğe bağlı yapay zekâ modelinin** tamamı açık lisanslıdır (`MIT` / `Apache-2.0`). Temel araçlar hiç model indirmeden çevrimdışı çalışır; AI özellikleri eksikse sessizce hata vermek yerine kilitli görünür ve doğrudan panelden indirilebilir. |
 | **Akış Şeması + İzole Python Stüdyosu** | Araçları **Senaryo Stüdyosu**'nda görsel düğümlerle bağlayıp ön doğrulamadan geçirebilir veya **Python Stüdyosu**'nda izole alt süreç, CodeMirror 6, `suite.*` SDK ve kalıcı betik kütüphanesiyle kendi deney betiklerinizi çalıştırabilirsiniz. |
 | **Tek Kod Tabanı, 4 Çalışma Modu** | Katı katman ayrımı (`domain/`, `application/`, `backend_api/`, `ui/`) sayesinde kod tekrarı olmadan Masaüstü (`python main.py`), HMR Geliştirme, Tauri v2, Web (`--mode web`) ve API (`--mode api`) modları desteklenir. |
+
+---
+
+## <img src="ui/public/visuopy-logo.svg" width="22" height="22" align="absmiddle" alt="" /> Önayarlar Sistemi Nasıl Kullanılır?
+
+**Önayarlar (Presets)**, özenle kalibre ettiğiniz optik ve işleme parametrelerini isimlendirilmiş, tekrar kullanılabilir konfigürasyonlar halinde aktif **Kullanıcı Profili** içinde saklar. Böylece deneyler, oturumlar ve toplu işlem hatları arasında ayarları tekrar tekrar girmek gerekmez.
+
+| Adım | İşlem | Sonuç |
+|---:|---|---|
+| **1** | **Ayarla ve Önizle** | Desteklenen herhangi bir aracı (ör. **Uyaran Düzenleyici**) *Tekli* modda açın, bir referans uyaran yükleyin ve canlı metrikleri izleyerek parametreleri (`CIE L*`, `RMS kontrast`, uzamsal frekans, gamma vb.) ayarlayın. |
+| **2** | **Profile Kaydet** | **Önayarı Kaydet** butonuna tıklayın, açıklayıcı bir ad girin (ör. `Lab_L50_RMS012`) ve onaylayın. Parametre sözlüğü temiz JSON olarak yerelde saklanır. |
+| **3** | **Tekrar Kullan ve Yönet** | Üst açılır menüden istediğiniz zaman geri çağırın, gereksiz olanları tek tıkla silin veya **Kullanıcı Profilleri** ve farklı bilgisayarlar arasında dışa aktarın. |
+| **4** | **Senaryo Adımlarına Bağla** | **Senaryo Stüdyosu**'nda uyumlu bir düğümü seçip **Adım Önayarı** listesinden kaydedilmiş önayarı atayın; düğüm rozeti güncellenir ve parametreler doğrudan JSON zincirine yazılır. |
+
+<p align="center">
+  <img src="docs/media/demo-presets-workflow.gif" alt="Uyaran Düzenleyiciden Senaryo Stüdyosuna adım adım Önayarlar akışı" width="100%" />
+</p>
+
+<p align="center">
+  <a href="docs/media/visuopy-presets-demo.mp4"><strong>▶ Önayarlar Demo MP4 Videosunu İzle (1280×800 · H.264 · ~372 KB)</strong></a>
+</p>
+
+| Senaryo Stüdyosu İçinde Kayıtlı Önayar Kullanımı | Desteklenen Araçlar ve Taşınabilirlik |
+|---|---|
+| <img src="docs/media/08-presets-workflow.png" alt="Senaryo Stüdyosu düğümüne uygulanmış önayar" width="100%" /> | **Desteklenen araçlar:** `Uyaran Düzenleyici`, `Boyutlandırıcı`, `Yeniden Adlandırıcı`, `Görsel Analizör`, `Akıllı Stüdyo`, `Kalite İyileştirici (IQE)` ve `YZ Sınıflandırma`.<br/><br/>**Taşınabilirlik:** Profillere bağlı saklanır ve **Ayarlar → ZIP Yedek / JSON Dışa Aktar** paketine dahil edilir; standart uyaran reçetelerini ekip arkadaşlarıyla paylaşmak kolaylaşır. |
+
+---
+
+## <img src="ui/public/visuopy-logo.svg" width="22" height="22" align="absmiddle" alt="" /> Senaryo Motoru (Scenario Runner) Nasıl Kullanılır?
+
+**Senaryo Motoru** (**Senaryo Stüdyosu**), birden çok VisuoPy aracını ara klasör yönetimi, alan kuralı doğrulaması ve satır içi yapay zekâ model kapılarıyla tek bir toplu boru hattına bağlar.
+
+| Adım | İşlem | Sonuç |
+|---:|---|---|
+| **1** | **Klasörleri Seç ve Düğümleri Diz** | **Girdi** ve **Çıktı** klasörlerini belirleyin. **Akış Şeması** görünümünde araç ekleyin, sürükleyip sıralayın veya bağlantılar üzerindeki `+` ile araya adım ekleyin. İsterseniz **Liste** görünümüne geçin. |
+| **2** | **Adım Önayarlarını Bağla** | Herhangi bir düğüme tıklayarak **Seçili Adım Ayarları** bölümünü açın, parametreleri düzenleyin veya kayıtlı bir önayarı (ör. `Lab_L50_RMS012`) doğrudan bağlayın. |
+| **3** | **Temizlenmiş JSON Zincirini İncele** | Sağ denetim paneli backend'e gönderilecek **Temizlenmiş Adım Zinciri** JSON çıktısını canlı olarak gösterir; gizli varsayılan değer kalmaz. |
+| **4** | **Doğrula ve Ön Kontrol (Pre-Flight)** | **Senaryoyu Doğrula** ile sıra kurallarını, parametre tiplerini ve model hazırlığını denetleyin. **Senaryoyu Çalıştır** tıklandığında açılan **Ön Kontrol** penceresi girdi görsel sayısını, adım sayısını ve hazırlık durumunu gösterir. |
+| **5** | **Çalıştır ve Denetle** | Onayladığınızda tüm adımlar arka planda sırayla çalışır (`100%` ilerleme çubuğu); `stop_on_error` korumasıyla hata durumunda durur ve ara çıktılar/raporlar çıktı klasöründe saklanır. |
+
+<p align="center">
+  <img src="docs/media/demo-scenario-runner.gif" alt="Klasör seçiminden Ön Kontrol ve tamamlanmaya Senaryo Motoru akışı" width="100%" />
+</p>
+
+<p align="center">
+  <a href="docs/media/visuopy-scenario-runner.mp4"><strong>▶ Senaryo Motoru Demo MP4 Videosunu İzle (1280×800 · H.264 · ~445 KB)</strong></a>
+</p>
+
+| Toplu Çalıştırma Öncesi Ön Kontrol Penceresi | Birleştirilebilir Araçlar ve Kurallar |
+|---|---|
+| <img src="docs/media/09-scenario-preflight.png" alt="Senaryo Stüdyosu çalıştırma öncesi Ön Kontrol penceresi" width="100%" /> | **7 birleştirilebilir araç:** `Boyutlandırıcı`, `Yeniden Adlandırıcı`, `Uyaran Düzenleyici`, `Görsel Analizör`, `Kalite İyileştirici (IQE)`, `Akıllı Stüdyo` ve `YZ Sınıflandırma`.<br/><br/>**Yerleşik güvenlik kuralları:**<br/>• `YZ Sınıflandırma` klasör ayırma güvenliği için yalnızca son adımda kullanılabilir.<br/>• Eksik yerel AI modelleri işlem başlamadan önce kilitli olarak uyarır.<br/>• `stop_on_error` herhangi bir adımda hata olursa hattı güvenli şekilde durdurur. |
 
 ---
 
@@ -277,5 +326,7 @@ Kurulum paketi (Windows `.exe` / NSIS) araçları ilerideki sürümler için `sc
 ---
 
 <div align="center">
+  <img src="ui/public/visuopy-logo.svg" alt="VisuoPy Harmonic Psi" width="24" height="24" />
+  <br />
   <sub>Harmonic Ψ tasarım sistemi <a href="DESIGN.md">DESIGN.md</a> dosyasında belgelenmiştir · Ekran görüntülerindeki test uyaranları %100 sentetik ve özgündür.</sub>
 </div>

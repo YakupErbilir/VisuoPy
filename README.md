@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="ui/public/visuopy-logo.svg" alt="VisuoPy Logo" width="84" height="84" />
+<img src="docs/media/visuopy-banner.png" alt="VisuoPy — Visual stimulus preparation, measurement and batch workbench" width="100%" />
 
-# VisuoPy
-
-**Reproducible desktop and web workbench for preparing, normalizing, measuring, and batch-processing visual stimuli.**
+<br />
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -16,7 +14,7 @@
 
 **[English](README.md) · [Türkçe](README.tr.md)**
 
-[Showcase](#visual-showcase) · [Walkthrough Video](#interactive-tour--video) · [Architecture](#architecture) · [Modules](#workbench-modules-16-panels) · [Model Catalog](#model-catalog-v2-17-permissive-local-ai-models) · [Quick Start](#quick-start)
+[Presets Guide](#how-to-use-reproducible-presets-system) · [Scenario Runner Guide](#how-to-use-multi-step-scenario-runner) · [Showcase](#visual-showcase) · [Architecture](#architecture) · [Modules](#workbench-modules-16-panels) · [Quick Start](#quick-start)
 
 </div>
 
@@ -38,6 +36,57 @@ VisuoPy replaces fragmented stimulus scripts and ad-hoc image editors with a uni
 | **Local-First & Inline Model Gating** | All **17 optional AI models** use permissive licenses (`MIT` / `Apache-2.0`). Core tools work completely offline with zero model downloads; AI features lock cleanly with inline download/status controls and never fall back silently. |
 | **Node-Flow + Isolated Python Studio** | Chain tools visually in **Scenario Studio** with pre-flight validation, or author custom reproducible experiments in **Python Studio** using an isolated subprocess runtime, CodeMirror 6, built-in `suite.*` SDK, and persistent script library. |
 | **Single Codebase, 4 Run Modes** | Strict layer isolation (`domain/`, `application/`, `backend_api/`, `ui/`) lets researchers run Desktop (`python main.py`), HMR Dev, Tauri v2, Web (`--mode web`), or Headless API (`--mode api`) without duplicating logic. |
+
+---
+
+## <img src="ui/public/visuopy-logo.svg" width="22" height="22" align="absmiddle" alt="" /> How to Use: Reproducible Presets System
+
+Tool **Presets** turn carefully tuned optical and processing parameters into named, reusable configurations stored inside the active **User Profile** — eliminating manual re-entry across sessions, experiments, and batch pipelines.
+
+| Step | Action | What Happens |
+|---:|---|---|
+| **1** | **Configure & Preview** | Open any supported tool (e.g., **Stimulus Editor**) in *Single* mode, load a reference stimulus, and tune parameters (`CIE L*`, `RMS contrast`, spatial frequency, gamma, etc.) while watching live metrics update. |
+| **2** | **Save to Active Profile** | Click **Save Preset**, enter a descriptive name (e.g., `Lab_L50_RMS012`), and confirm. The exact parameter dictionary is persisted locally as clean JSON. |
+| **3** | **Reuse & Manage** | Reload the preset anytime from the top dropdown across sessions, delete obsolete presets with one click, or export/share presets between **User Profiles** and lab workstations. |
+| **4** | **Attach to Scenario Steps** | In **Scenario Studio**, select any compatible step node and pick a saved preset from **Step Preset** — the node displays its preset badge and writes the exact parameters into the sanitized JSON chain. |
+
+<p align="center">
+  <img src="docs/media/demo-presets-workflow.gif" alt="Step-by-step Presets workflow from Stimulus Editor to Scenario Studio" width="100%" />
+</p>
+
+<p align="center">
+  <a href="docs/media/visuopy-presets-demo.mp4"><strong>▶ Watch Presets Demo MP4 (1280×800 · H.264 · ~372 KB)</strong></a>
+</p>
+
+| Applying a Saved Preset Inside Scenario Studio | Scope & Portability |
+|---|---|
+| <img src="docs/media/08-presets-workflow.png" alt="Preset applied to Stimulus Editor node in Scenario Studio" width="100%" /> | **Works with:** `Stimulus Editor`, `Resizer`, `Renamer`, `Visual Analyzer`, `Smart Studio`, `Quality Enhancer (IQE)`, and `AI Classification`.<br/><br/>**Portability:** Stored per profile and included in **Settings → ZIP Backup / JSON Export**, making it straightforward to share standardized stimulus recipes with co-authors or reviewers. |
+
+---
+
+## <img src="ui/public/visuopy-logo.svg" width="22" height="22" align="absmiddle" alt="" /> How to Use: Multi-Step Scenario Runner
+
+The **Scenario Runner** (**Scenario Studio**) chains multiple VisuoPy tools into a single validated batch pipeline with automatic intermediate folder handling, domain rule checks, and inline AI model gating.
+
+| Step | Action | What Happens |
+|---:|---|---|
+| **1** | **Set Folders & Compose Nodes** | Pick your **Input** and **Output** folders. In **Node-Flow Graph** view, add tools, drag nodes to reorder, or click `+` between links to insert a step. Switch to **List** view anytime for compact editing. |
+| **2** | **Attach Tool Presets** | Click any node to open **Selected Step Settings**, adjust parameters, or attach a saved tool preset (e.g., `Lab_L50_RMS012`). |
+| **3** | **Inspect Sanitized JSON** | The right inspector continuously renders the exact **Sanitized Step Chain** payload that will be sent to the backend — guaranteeing zero hidden defaults. |
+| **4** | **Validate & Pre-Flight Check** | Click **Validate Scenario** to verify ordering, parameter types, and AI model availability. Clicking **Run Scenario** opens the **Pre-Flight Check** modal showing input image count, step count, and readiness before anything executes. |
+| **5** | **Execute & Audit** | Confirm to run all steps sequentially in the background with live progress (`100%` completion bar), `stop_on_error` safety, and structured logs/reports saved to your output folder. |
+
+<p align="center">
+  <img src="docs/media/demo-scenario-runner.gif" alt="Step-by-step Scenario Runner execution from folders to Pre-Flight Check and completion" width="100%" />
+</p>
+
+<p align="center">
+  <a href="docs/media/visuopy-scenario-runner.mp4"><strong>▶ Watch Scenario Runner MP4 (1280×800 · H.264 · ~445 KB)</strong></a>
+</p>
+
+| Pre-Flight Safety Check Before Batch Execution | Composable Tools & Domain Rules |
+|---|---|
+| <img src="docs/media/09-scenario-preflight.png" alt="Scenario Studio Pre-Flight Check modal before execution" width="100%" /> | **7 composable tools:** `Resizer`, `Renamer`, `Stimulus Editor`, `Visual Analyzer`, `Quality Enhancer (IQE)`, `Smart Studio`, and `AI Classification`.<br/><br/>**Built-in guardrails:**<br/>• `AI Classification` is restricted to the terminal step (folder-sorting safety).<br/>• Missing local AI models lock cleanly before launch instead of failing mid-batch.<br/>• `stop_on_error` halts immediately if any step fails, preserving intermediate artifacts for inspection. |
 
 ---
 
@@ -277,5 +326,7 @@ Installer packaging (Windows `.exe` / NSIS) is intentionally kept separate under
 ---
 
 <div align="center">
+  <img src="ui/public/visuopy-logo.svg" alt="VisuoPy Harmonic Psi" width="24" height="24" />
+  <br />
   <sub>Built with scientific discipline · Harmonic Ψ design system documented in <a href="DESIGN.md">DESIGN.md</a> · Demo stimuli in screenshots are 100% synthetic and original.</sub>
 </div>
