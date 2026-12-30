@@ -1,24 +1,213 @@
+<div align="center">
+
+<img src="ui/public/visuopy-logo.svg" alt="VisuoPy Logo" width="84" height="84" />
+
 # VisuoPy
 
-**Desktop and web tool for preparing, editing, measuring, and batch-processing visual stimuli**
+**Reproducible desktop and web workbench for preparing, normalizing, measuring, and batch-processing visual stimuli.**
 
-![Python](https://img.shields.io/badge/python-3.11%2B-blue)
-![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
-![React](https://img.shields.io/badge/React-19-61DAFB)
-![Tauri](https://img.shields.io/badge/Tauri-v2-FFC131)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React 19](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TS-61DAFB?logo=react&logoColor=0B0E16)](https://react.dev/)
+[![Tailwind CSS v4](https://img.shields.io/badge/Styling-Tailwind%20CSS%20v4-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Tauri v2](https://img.shields.io/badge/Desktop-Tauri%20v2-FFC131?logo=tauri&logoColor=0B0E16)](https://v2.tauri.app/)
+[![Models](https://img.shields.io/badge/Model%20Catalog%20v2-17%20Permissive%20Local%20AI-7C83FF)](#model-catalog-v2-17-permissive-local-ai-models)
+[![i18n](https://img.shields.io/badge/Languages-EN%20%7C%20TR-9D7BFF)](#localization--theme-system)
+
+**[English](README.md) · [Türkçe](README.tr.md)**
+
+[Showcase](#visual-showcase) · [Walkthrough Video](#interactive-tour--video) · [Architecture](#architecture) · [Modules](#workbench-modules-16-panels) · [Model Catalog](#model-catalog-v2-17-permissive-local-ai-models) · [Quick Start](#quick-start)
+
+</div>
 
 ---
 
-## Overview
+<p align="center">
+  <img src="docs/media/01-hero-scenario-studio.png" alt="VisuoPy Scenario Studio node-flow pipeline workbench" width="100%" />
+</p>
 
-A modular scientific workbench built on a **Qt-free Python backend** (`domain/`, `application/`, `backend_api/`) and a **React 19 + TypeScript + Tailwind CSS v4 + Tauri v2** frontend (`ui/`).
+VisuoPy replaces fragmented stimulus scripts and ad-hoc image editors with a unified, **Qt-free Python scientific backend** paired with a **React 19 + TypeScript + Tauri v2** frontend. The exact same codebase runs as a local desktop window, a native Tauri v2 shell, a single-origin web server, or a headless REST/WebSocket API.
 
-The same codebase runs cleanly in all deployment targets without duplicating business logic:
+---
 
-- **GitHub / Local Desktop (`python main.py`)** — single-command launch with a chromeless app window
-- **Native Desktop Shell (`python main.py --mode tauri`)** — Tauri v2 (ready for future `.exe` / NSIS installer packaging)
-- **Web Deployment (`python main.py --mode web`)** — FastAPI serving both the API/WebSocket endpoints and the built SPA from `ui/dist`
-- **Headless API (`python main.py --mode api`)** — standalone backend for Docker, CI, or reverse proxies
+## Core Design Pillars
+
+| Pillar | What It Means in Practice |
+|---|---|
+| **Reproducible Psychophysics** | Explicit optical and display units (`CIE L*`, `RMS contrast`, `cpd`, `PPD`, `cd/m²`, `ms`), deterministic CPU baselines, seeded transforms, and exportable CSV/XLSX audit logs. |
+| **Local-First & Inline Model Gating** | All **17 optional AI models** use permissive licenses (`MIT` / `Apache-2.0`). Core tools work completely offline with zero model downloads; AI features lock cleanly with inline download/status controls and never fall back silently. |
+| **Node-Flow + Isolated Python Studio** | Chain tools visually in **Scenario Studio** with pre-flight validation, or author custom reproducible experiments in **Python Studio** using an isolated subprocess runtime, CodeMirror 6, built-in `suite.*` SDK, and persistent script library. |
+| **Single Codebase, 4 Run Modes** | Strict layer isolation (`domain/`, `application/`, `backend_api/`, `ui/`) lets researchers run Desktop (`python main.py`), HMR Dev, Tauri v2, Web (`--mode web`), or Headless API (`--mode api`) without duplicating logic. |
+
+---
+
+## Interactive Tour & Video
+
+### Workbench Tour (Animated Preview)
+
+<p align="center">
+  <img src="docs/media/demo-workbench-tour.gif" alt="Animated walkthrough of VisuoPy modules" width="100%" />
+</p>
+
+<p align="center">
+  <a href="docs/media/visuopy-walkthrough.mp4"><strong>▶ Download / Watch Full MP4 Walkthrough (1280×800 · H.264 · ~1.0 MB)</strong></a>
+</p>
+
+### Live Interaction: View Switching & Calibrated Theme Palettes
+
+<p align="center">
+  <img src="docs/media/demo-live-editing.gif" alt="Switching between Node-Flow Graph, List Builder, and calibrated accent palettes" width="92%" />
+</p>
+
+---
+
+## Visual Showcase
+
+| | |
+|---|---|
+| <img src="docs/media/02-stimulus-editor.png" alt="Stimulus Editor live split-curtain preview" width="100%" /><br/>**Stimulus Editor** — Live split-curtain preview on a synthetic Gabor orientation grid with real-time `CIE L*`, `RMS contrast`, `Gamma`, spatial frequency (Butterworth / PPD), and 9 vision-science filters. | <img src="docs/media/03-visual-analyzer.png" alt="Visual Analyzer metrics and spatial layout" width="100%" /><br/>**Visual Analyzer** — 24 deterministic optical/statistical metrics paired with optional AI semantic, affective, depth, gaze fixation, similarity, and Florence-2 coordinate-layout pipelines (`CSV` / `XLSX` export). |
+| <img src="docs/media/04-python-studio.png" alt="Python Studio Fourier Phase Scrambling" width="100%" /><br/>**Python Studio** — Out-of-process Python runtime executing the built-in *Fourier Phase Scrambling* control-stimulus template with live `matplotlib` radial amplitude verification and structured table output. | <img src="docs/media/05-vision-calculator.png" alt="Vision Calculator contrast and Gamma LUT curve" width="100%" /><br/>**Vision Calculator** — Calibrated Michelson/Weber contrast (`cd/m²`), ambient light suitability (`lux`), spatial PPD / visual angle (`57.3 cm` rule), frame timing / lag test, and interactive Gamma LUT curve. |
+| <img src="docs/media/06-model-manager.png" alt="Model Manager with 17 permissive local AI models" width="100%" /><br/>**Model Manager** — Optional on-demand Hugging Face & ONNX catalog (17/17 installed view) displaying exact disk usage, target panels, unlocked feature keys, and license notes. | <img src="docs/media/07-theme-studio.png" alt="Theme Studio calibrated accent palettes" width="100%" /><br/>**Appearance & Theme Studio** — 6 calibrated palettes (*Cortical V1*, *Purkinje Blue*, *Retinal Green*, *Amber*, *Deep Crimson*, *Neutral Gray 18%*), 3 surface finishes, corner geometry, icon coding, and 3-layer subtle motion controls. |
+
+---
+
+## Architecture
+
+VisuoPy enforces a strict **Qt-free scientific core**. Business rules and numerical algorithms never depend on UI frameworks or HTTP libraries.
+
+```mermaid
+flowchart LR
+    subgraph UI["Frontend · ui/ (React 19 + TS + Tailwind v4)"]
+        Shell["Tauri v2 / Desktop Window / Web Browser"]
+        Views["16 Workbench Panels + Live Canvases + CodeMirror 6"]
+        Client["Typed REST + WebSocket Client"]
+    end
+
+    subgraph API["Transport · backend_api/ (FastAPI)"]
+        Server["server.py (SPA + API + no-store assets)"]
+        Jobs["JobManager & Async Event Stream"]
+        Runners["Tool Runners + Out-of-Process Python Worker"]
+    end
+
+    subgraph App["Orchestration · application/"]
+        Services["Settings · Profiles · Presets · Scenarios · Model Cache"]
+        Contracts["Validated Scenario Payload Contracts"]
+    end
+
+    subgraph Core["Pure Scientific Core · domain/ & infrastructure/"]
+        Domain["Metrics · Spatial Layout · SF/LAB · Morph · Smart Studio · IQE"]
+        Catalog["Model Catalog v2 (17 Permissive Models + Gate Rules)"]
+        Infra["Hardware / GPU Probes · Display & Lag Estimators"]
+    end
+
+    Views --> Client
+    Shell --> Views
+    Client <--> Server
+    Server --> Jobs --> Runners
+    Runners --> Services --> Domain
+    Services --> Catalog
+    Contracts --> Runners
+    Infra --> Services
+```
+
+### Repository Layout
+
+```text
+.
+├── main.py                      # Unified entry point (desktop, tauri, web, api)
+├── backend_api/                 # FastAPI + WebSocket server, job manager, runners, profiles
+├── domain/                      # Pure Qt-free scientific algorithms & model catalog
+│   ├── morph/                   # Landmark detection, Delaunay triangulation, warping, blending
+│   ├── smart_studio/            # Background removal, depth blur (DoF), canvas fit, OpenCV/LaMa inpainting
+│   └── use_cases/               # Metrics, spatial_layout, SF/LAB/neuro pipelines, scenario validation, IQE
+├── application/                 # UI-agnostic orchestration services & contracts
+│   ├── contracts/               # Scenario payload schemas
+│   └── services/                # Calculator, presets, profiles, scenarios, settings, model cache
+├── infrastructure/              # Hardware probes, display/lag estimators, event bus
+├── utils/                       # Shared Qt-free config manager, JSON safety, HF offline helpers
+├── ui/                          # React 19 + TypeScript + Tailwind v4 frontend + Tauri v2 wrapper
+│   ├── public/                  # SVG emblem, PWA manifest, multi-res icons
+│   ├── src/
+│   │   ├── api/                 # Typed REST/WebSocket client (same-origin & sidecar aware)
+│   │   ├── components/          # Shell, nav rail, logo, harmonic icons, canvases, presets
+│   │   ├── context/             # Global workbench state, jobs, logs, profiles, preferences
+│   │   ├── hooks/               # Reusable hooks (cursor glow, default folders, live state)
+│   │   ├── i18n/                # Full 2-language localization (tr / en)
+│   │   └── views/               # All 16 workbench panels
+│   └── src-tauri/               # Tauri v2 native desktop shell, multi-res .ico/.png, sidecar config
+├── docs/
+│   └── media/                   # Screenshots, animated GIF demos, and MP4 walkthrough
+├── scripts/                     # Future PyInstaller sidecar & Windows NSIS packaging scripts
+├── tests/                       # Backend, scientific, boundary, and API tests
+├── DESIGN.md                    # Optical workbench UI/UX design system specification
+├── pyrightconfig.json           # Static type-checking config
+├── requirements-base.txt        # Shared Python dependencies
+├── requirements.txt             # CPU Python profile
+└── requirements-gpu-nvidia.txt  # NVIDIA CUDA Python profile
+```
+
+---
+
+## Workbench Modules (16 Panels)
+
+### Workbench
+1. **Scenario Studio** — Multi-step pipeline builder with both **Node-Flow Graph** and **List** views, drag-to-reorder nodes, per-step presets, domain rule validation, pre-flight model checks, JSON sharing, and `stop_on_error` safety.
+2. **Python Studio** — Isolated subprocess Python runtime with built-in `suite.*` SDK, persistent Script Library, CodeMirror 6 editor, Console / Figures / Table output tabs, and 8 ready templates (including *Fourier Phase Scrambling*, *Visual Clutter / Feature Congestion*, and *Foveal–Peripheral Acuity*).
+
+### Image & Stimuli
+3. **Stimulus Editor** — Optical normalization (`CIE L*`, `RMS contrast`, gamma, saturation, RGB offsets, blur/sharpen), padding, Butterworth spatial-frequency filters (Mode 0 & physical PPD/cpd), 9 vision-science filters, sequential pipeline, and live split-curtain auto-preview.
+4. **Smart Studio** — High-accuracy background removal (`BiRefNet` 1024px / `BiRefNet HR` 2048px), depth-guided background blur (DoF via `Depth Anything V2`), interactive mask-brush inpainting (`OpenCV Telea/NS`, `LaMa ONNX`) with live preview, and scientific canvas fitting.
+5. **Quality Enhancer (IQE)** — Super-resolution, blind denoising, and unified deblurring/denoising (`PFT-SR`, `Restormer`, `SCUNet`, `SwinIR`) with live before/after inspection.
+6. **Morph Studio** — Static PNG morph sequences & dynamic MP4/GIF (ping-pong) exports, live α playback preview, interactive paired landmark editor, alignment, and Poisson blending.
+7. **Resizer** — Scientific/display size presets, aspect-ratio lock, quick rotation angles, and batch format conversion.
+8. **Renamer** — Rule-based & Excel/CSV-driven batch renaming, extension filters, template builder, and undo support.
+
+### Analysis & AI
+9. **Visual Analyzer** — 24 deterministic optical/statistical metrics plus optional AI pipelines (affective, semantic, OCR/caption, coordinate-plane & size layout, open-vocabulary localization, depth/figure–ground, human gaze fixation, DINOv2 similarity/clustering, memorability), EXIF orientation handling, and `CSV`/`XLSX` export.
+10. **AI Classification** — Rules builder, Excel sheet/column mapping, `SigLIP 2` zero-shot labeling, `RT-DETRv2` object detection, dry-run preview, and CSV export.
+11. **Hash & Dedup** — Exact (`MD5`/`SHA-256`) and perceptual (`pHash`) duplicate detection with thumbnails and confirmed bulk move/delete actions.
+12. **Vision Calculator** — PPD, visual angle (`57.3 cm` rule), eccentricity, frame timing, input lag, 3 s frame-drop test, Michelson/Weber contrast, ambient light suitability (`lux`), Gamma LUT curve generator, and exportable calculation history.
+
+### System
+13. **Model Manager** — Optional on-demand Hugging Face & direct-URL ONNX catalog (17 models) with per-panel purposes, disk sizes, license notes, and cache management.
+14. **User Profiles** — Multi-profile switching with optional password protection, research notebooks, usage history, and preset/scenario portability.
+15. **Settings** — Searchable 3-tab settings (*General & Processing*, *Appearance & Behavior*, *Keyboard Shortcuts* with conflict checks), ZIP backup/restore, JSON import/export, and temp cache cleanup.
+16. **About** — Runtime/GPU/ONNX diagnostics, clickable local data directories, library inventory, and license info.
+
+---
+
+## Model Catalog v2 (17 Permissive Local AI Models)
+
+All AI models are **100% optional** and downloaded only when explicitly requested from **Model Manager** or an inline lock pill. The catalog uses permissive open licenses (`MIT` / `Apache-2.0`).
+
+| Category | Model | Repo / Artifact | License | Approx. Size | Panels |
+|---|---|---|---|---:|---|
+| Analysis | **SigLIP 2 Base (Patch16-224)** | `google/siglip2-base-patch16-224` | `Apache-2.0` | ~820 MB | Analyzer, AI Classification |
+| Analysis | **RT-DETRv2 R50vd (COCO)** | `PekingU/rtdetr_v2_r50vd` | `Apache-2.0` | ~175 MB | Analyzer, AI Classification |
+| Analysis | **HSEmotion AffectNet-8 + V/A (ONNX)** | `sb-ai-lab/EmotiEffLib-enet-b0-8-va-mtl` | `Apache-2.0` | ~16 MB | Analyzer |
+| Analysis | **PerceptCLIP Emotions** | `PerceptCLIP/PerceptCLIP_Emotions` | `MIT / Check Model Card` | ~610 MB | Analyzer |
+| Analysis | **Florence-2 Base (Caption + OCR + Region)** | `florence-community/Florence-2-base` | `MIT` | ~460 MB | Analyzer |
+| Analysis | **Grounding DINO Tiny** | `IDEA-Research/grounding-dino-tiny` | `Apache-2.0` | ~690 MB | Analyzer |
+| Analysis | **Depth Anything V2 Small** | `depth-anything/Depth-Anything-V2-Small-hf` | `Apache-2.0` | ~99 MB | Analyzer, Smart Studio |
+| Analysis | **DINOv2 Small** | `facebook/dinov2-small` | `Apache-2.0` | ~88 MB | Analyzer |
+| Analysis | **DeepGaze IIE** | `matthias-k/DeepGaze` | `MIT` | ~380 MB | Analyzer |
+| Analysis | **PerceptCLIP Memorability** | `PerceptCLIP/PerceptCLIP_Memorability` | `MIT / Check Model Card` | ~610 MB | Analyzer |
+| Smart Studio | **BiRefNet General (1024px)** | `ZhengPeng7/BiRefNet` | `MIT` | ~440 MB | Smart Studio |
+| Smart Studio | **BiRefNet HR (2048px)** | `ZhengPeng7/BiRefNet_HR` | `MIT` | ~440 MB | Smart Studio |
+| Smart Studio | **LaMa Inpainting (ONNX)** | `Carve/LaMa-ONNX` | `Apache-2.0` | ~205 MB | Smart Studio |
+| IQE | **PFT-SR (Super-Resolution)** | `Hoshino-Yumetsuki/PFT-SR-pretrained_models` | `Apache-2.0 / Check Model Card` | ~220 MB | Quality Enhancer (IQE) |
+| IQE | **Restormer (Denoise / Deblur)** | `deepinv/Restormer` | `MIT` | ~105 MB | Quality Enhancer (IQE) |
+| IQE | **SCUNet (Blind Denoise)** | `deepinv/scunet` | `Apache-2.0` | ~72 MB | Quality Enhancer (IQE) |
+| IQE | **SwinIR (Image Restoration)** | `deepinv/swinir` | `Apache-2.0` | ~95 MB | Quality Enhancer (IQE) |
+
+> **Note:** Check individual Hugging Face model cards for dataset-specific or downstream research terms when redistributing weights or publishing derived benchmarks.
+
+---
+
+## Localization & Theme System
+
+- **Languages:** English (`en`), Turkish (`tr`) — live switching from the top bar with zero reload.
+- **Theme Engine:** Dark / Light + High-Contrast mode, **6 calibrated accent palettes** (*Cortical V1* default, *Purkinje Blue*, *Retinal Green*, *Amber*, *Deep Crimson*, *Neutral Gray 18%*), **3 surface finishes** (*Flat Matte*, *Frosted Glass*, *Liquid Glass*), corner geometry, chromatic/monochrome icon coding, glow intensity, font scale, density, and 3-layer harmonic background motion (*Off*, *Light Waves*, *Synaptic*, *Both*).
 
 ---
 
@@ -55,78 +244,13 @@ npm --prefix ui run build
 
 | Mode | Command | Description |
 |---|---|---|
-| **Desktop (default)** | `python main.py` | Launches backend + built UI inside a desktop app window |
+| **Desktop (default)** | `python main.py` | Launches FastAPI backend + built UI inside a desktop app window |
 | **Desktop Dev (HMR)** | `python main.py --dev` | Launches FastAPI + Vite dev server with hot reload |
 | **Native Tauri v2** | `python main.py --mode tauri` | Runs the native Rust/Tauri v2 desktop wrapper |
 | **Web Server** | `python main.py --mode web --host 0.0.0.0 --port 8000` | Serves SPA + REST/WebSocket API on a single origin |
 | **API Only** | `python main.py --mode api --port 8765` | Runs headless FastAPI backend only |
 
 Add `--no-browser` if you do not want a window opened automatically.
-
----
-
-## Repository Structure
-
-```text
-.
-├── main.py                      # Unified entry point (desktop, tauri, web, api)
-├── backend_api/                 # FastAPI + WebSocket server, job manager, runners, profiles
-├── domain/                      # Pure Qt-free scientific algorithms & model catalog
-│   ├── morph/                   # Landmark detection, Delaunay triangulation, warping, blending
-│   ├── smart_studio/            # Background removal, canvas fitting, OpenCV/LaMa inpainting
-│   └── use_cases/               # Metrics, SF/LAB/neuro pipelines, scenario validation, IQE
-├── application/                 # UI-agnostic orchestration services & contracts
-│   ├── contracts/               # Scenario payload schemas
-│   └── services/                # Calculator, presets, profiles, scenarios, settings, model cache
-├── infrastructure/              # Hardware probes, display/lag estimators, event bus
-├── utils/                       # Shared Qt-free config manager, JSON safety, HF offline helpers
-├── ui/                          # React 19 + TypeScript + Tailwind v4 frontend + Tauri v2 wrapper
-│   ├── src/
-│   │   ├── api/                 # Typed REST/WebSocket client (same-origin & sidecar aware)
-│   │   ├── components/          # Shell, nav rail, status bar, log drawer, canvases, presets
-│   │   ├── context/             # Global workbench state, jobs, logs, profiles, preferences
-│   │   ├── hooks/               # Reusable hooks (e.g. default input/output folders)
-│   │   ├── i18n/                # Full 2-language localization (tr / en)
-│   │   └── views/               # All 16 workbench panels
-│   └── src-tauri/               # Tauri v2 native desktop shell & sidecar config
-├── scripts/                     # Future PyInstaller sidecar & Windows NSIS packaging scripts
-├── assets/                      # Application icons
-├── models/                      # Local optional ONNX model directory (gitignored)
-├── tests/                       # Backend, scientific, boundary, and API tests
-├── DESIGN.md                    # UI/UX precision optical workbench design system
-├── pyrightconfig.json           # Static type-checking config
-├── requirements-base.txt        # Shared Python dependencies
-├── requirements.txt             # CPU Python profile
-└── requirements-gpu-nvidia.txt  # NVIDIA CUDA Python profile
-```
-
----
-
-## Workbench Modules (16 Panels)
-
-1. **Scenario Studio** — Multi-step pipeline builder (list & visual node-flow graph), per-step presets, validation, sharing, pre-flight check, `stop_on_error`
-2. **Python Studio** — Isolated out-of-process Python runtime with built-in `suite.*` SDK, persistent Script Library, CodeMirror 6 editor, Console/Figures/Table outputs, and 8 built-in templates (including Fourier Phase Scrambling, Visual Clutter / Feature Congestion, and Foveal–Peripheral Acuity)
-3. **Stimulus Editor** — Optical normalization (CIE L\*, RMS contrast, gamma, RGB, blur/sharpen), padding, Butterworth spatial frequency filters (Mod 0 + physical PPD/cpd), 9 vision-science filters, sequential pipeline, live auto-preview
-4. **Smart Studio** — Background removal (BiRefNet, RMBG-1.4, InSPyReNet, U2-Net), interactive mask brush inpainting (OpenCV Telea/NS, LaMa AI) with live preview, canvas fitting with quick sizes
-5. **Image Quality Enhancer (IQE)** — Super-resolution, denoising, and deblurring (`aura_sr`, `pft_sr`, `restormer`, `scunet`, `fftformer`, `swinir`) with live before/after preview
-6. **Morph Studio** — Static PNG sequences & dynamic MP4/GIF (ping-pong), live α playback preview, interactive paired landmark editor, alignment, Poisson blending
-7. **Resizer** — Quick scientific/display size presets, aspect-ratio lock, rotation quick angles, batch format conversion
-8. **Renamer** — Rule-based & Excel/CSV renaming, extension filters, template generator, undo support
-9. **Visual Analyzer** — 24 deterministic metrics + 5 optional AI metrics (SigLIP, RT-DETR, EMOTIC, PerceptCLIP, BLIP), EXIF orientation, CSV/XLSX export
-10. **AI Classification** — Rules builder, Excel sheet/column mapping, SigLIP zero-shot labels, RT-DETR detection, dry-run preview & CSV export
-11. **Hash & Duplicate Manager** — MD5/SHA-256 + perceptual hash (pHash), thumbnails, bulk move/delete with confirmation
-12. **Vision Calculator** — PPD, visual angle (57.3 cm rule), eccentricity, frame timing, input lag, live 3s frame-drop test, Michelson/Weber contrast, ambient suitability, Gamma LUT curve, exportable history
-13. **Model Manager** — Optional on-demand Hugging Face model catalog (16 models) with clear per-panel purposes, commercial license notes, and cache management
-14. **User Profiles** — Multi-profile switching with optional password protection, notebooks & research notes, usage stats/history, preset & scenario portability
-15. **Settings** — Searchable 3-tab settings (General & Processing, Appearance & Theme, conflict-checked Keyboard Shortcuts), ZIP backup/restore, JSON import/export, temp cache cleanup
-16. **About** — Runtime/GPU/ONNX diagnostics, clickable data directories, libraries, and licenses
-
----
-
-## Localization & Themes
-
-- **Languages:** Turkish (`tr`), English (`en`)
-- **Theme Engine:** Dark & Light + High Contrast mode, **6 accent palettes** (*Cortical V1* default, *Purkinje Blue*, *Retinal Green*, *Amber*, *Deep Crimson*, *Neutral Gray 18%*), **3 surface finishes** (Flat, Frosted Glass, Liquid Glass), Harmonic Ψ logo & unified custom icon set, corner rounding, glow intensity, font scale, density, and motion profiles
 
 ---
 
@@ -146,6 +270,12 @@ npm --prefix ui run build
 
 ---
 
-## Future Packaging
+## Packaging & Roadmap
 
-Installer packaging (Windows `.exe` / NSIS) is intentionally kept separate under `scripts/` and `ui/src-tauri/` for later release builds. The `main.py` launcher and same-origin static UI serving ensure the project stays cleanly deployable as both a **desktop application** and a **web application**.
+Installer packaging (Windows `.exe` / NSIS) is intentionally kept separate under `scripts/` and `ui/src-tauri/` for release builds. Because the backend is a decoupled FastAPI service and the UI is a standard React SPA, the project remains cleanly deployable across **local desktop**, **Tauri v2**, **self-hosted web**, and **responsive server-backed mobile/PWA** environments.
+
+---
+
+<div align="center">
+  <sub>Built with scientific discipline · Harmonic Ψ design system documented in <a href="DESIGN.md">DESIGN.md</a> · Demo stimuli in screenshots are 100% synthetic and original.</sub>
+</div>
